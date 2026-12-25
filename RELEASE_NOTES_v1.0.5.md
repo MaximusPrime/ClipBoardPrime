@@ -29,6 +29,6 @@ Both executables are unsigned. Windows SmartScreen may prompt you before opening
 ### SHA-256
 
 ```text
-d694207b0cc6ba69ee61fb8797fe8bfc77c543a604a515a3bfde62bb6783a384  ClipBoardPrime.Portable.1.0.5.exe
-a61a1aa6ed8aa9b7672339e2f4455fd7ddeea6d6dbd90b39064c36cfe8bcb3b8  ClipBoardPrime.Setup.Recommended.1.0.5.exe
+8640de4e3be0ca9c0e58378d3b0f67fd65b026ea4472e8ea4a8f564f4bdad86b  ClipBoardPrime.Portable.1.0.5.exe
+6d7cf71e5fb683547c51ec85ccb4c41cc14b0f317bb9e4365e191eed948ba734  ClipBoardPrime.Setup.Recommended.1.0.5.exe
 ```
