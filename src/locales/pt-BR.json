@@ -91,6 +91,7 @@
 		"itemFavAdded": "Adicionado aos favoritos",
 		"itemFavRemoved": "Removido dos favoritos",
 		"itemDeleted": "Item excluído",
+		"itemDeletedCount": "{{count}} item excluído",
 		"itemsDeleted": "{{count}} itens excluídos",
 		"historyCleared": "{{count}} itens limpos.",
 		"historyClearFailed": "Falha ao limpar",
@@ -129,6 +130,7 @@
 		"importDataTitle": "Importar Dados",
 		"importDataMsg": "Os dados do arquivo de backup selecionado serão adicionados ao seu banco de dados atual. Deseja continuar?",
 		"deleteSelectedTitle": "Excluir Itens Selecionados",
+		"deleteSelectedNotes": "Excluir permanentemente as notas selecionadas ({{count}})?",
 		"deleteSelectedMsg": "Tem certeza de que deseja excluir os {{count}} itens selecionados do histórico da área de transferência?"
 	},
 	"selection": {

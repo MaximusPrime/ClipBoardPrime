@@ -1,6 +1,6 @@
 {
   "name": "clipboard-prime-app",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Profesyonel Clipboard Manager + Not Paneli",
   "main": "main.js",
   "scripts": {
@@ -14,12 +14,12 @@
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {
-    "better-sqlite3": "^12.11.1",
-    "koffi": "^3.1.2"
+    "better-sqlite3": "13.2.0",
+    "koffi": "3.5.1"
   },
   "devDependencies": {
-    "electron": "^43.2.0",
-    "electron-builder": "^26.15.3"
+    "electron": "^43.10.1",
+    "electron-builder": "26.18.0"
   },
   "author": {
     "name": "Maximus Prime",
@@ -89,6 +89,10 @@
     ]
   },
   "overrides": {
-    "brace-expansion": "5.0.8"
+    "brace-expansion": "5.1.6",
+    "semver@7": "7.8.6",
+    "tar": "8.2.1",
+    "minimatch@>=7": "11.0.23",
+    "node-gyp": "13.2.0"
   }
 }

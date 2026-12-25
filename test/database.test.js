@@ -317,3 +317,22 @@ test('içerik türüne özel saklama süresi genel kuralı geçersiz kılar', ()
     cleanup(directory);
   }
 });
+
+test('toplu silme yalnızca seçilen kayıtları siler ve gerçek sayıyı döndürür', () => {
+  const directory = createDatabase();
+  try {
+    for (const [add, remove, get] of [
+      [db.addNote, db.deleteNotesBatch, db.getNoteById],
+      [db.addClipboardItem, db.deleteClipboardItemsBatch, db.getClipboardItemById],
+    ]) {
+      const ids = ['bir', 'iki', 'üç'].map(content => add({ content, content_type: 'text' }).id);
+      assert.equal(remove([ids[0], ids[2], ids[0]]), 2);
+      assert.equal(remove(ids.slice(2)), 0);
+      assert.ok(!get(ids[0]));
+      assert.equal(get(ids[1]).content, 'iki');
+      assert.ok(!get(ids[2]));
+    }
+  } finally {
+    cleanup(directory);
+  }
+});

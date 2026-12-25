@@ -76,7 +76,7 @@ child.on('exit', (code) => {
     }
     if (code !== 0) throw new Error(`Electron ${code} koduyla kapandı.\n${stderr}`);
 
-    console.log('Electron E2E: onboarding, canlı tema ve pencere profilleri doğrulandı.');
+    console.log('Electron E2E: onboarding, tema, pencere profilleri, çoklu seçim, silme ve not menüsü doğrulandı.');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

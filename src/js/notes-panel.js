@@ -53,6 +53,7 @@ const NotesPanel = (() => {
     detailCopyBtn: document.getElementById('note-detail-copy-btn'),
   };
 
+  const selection = createPanelSelection('notes', loadNotes);
   let notesList = [];
   let categoriesList = [];
   let activeCategoryFilter = '';
@@ -202,6 +203,77 @@ const NotesPanel = (() => {
   /**
    * Olay dinleyicilerini kurar
    */
+  function setupNoteMenu() {
+    const menu = document.getElementById('context-menu');
+    menu.setAttribute('role', 'menu');
+    let target = null;
+
+    function close(restoreFocus = false) {
+      if (!target) return;
+      menu.classList.add('hidden');
+      menu.replaceChildren();
+      if (restoreFocus) target.focus({ preventScroll: true });
+      target = null;
+    }
+
+    elements.list.addEventListener('contextmenu', event => {
+      const card = event.target.closest('.note-item[data-id]');
+      if (!card) return;
+      event.preventDefault();
+      close();
+      target = card;
+
+      function add(label, icon, action, danger = false) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'context-menu-item' + (danger ? ' danger' : '');
+        button.setAttribute('role', 'menuitem');
+        button.innerHTML = icon;
+        button.append(label);
+        button.addEventListener('click', () => {
+          close(true);
+          if (card.isConnected) action();
+        });
+        menu.append(button);
+      }
+
+      for (const name of ['detail', 'copy', 'edit', 'pin', 'fav', 'select', 'delete']) {
+        if (name === 'select') {
+          add(window.i18n.t('btn.selectMode'), Utils.Icons.checkCircle, () => selection.select(card));
+          continue;
+        }
+        const control = card.querySelector('.' + name + '-btn');
+        add(control.getAttribute('aria-label'), control.innerHTML, () => control.click(), name === 'delete');
+      }
+      menu.classList.remove('hidden');
+      menu.style.left = Math.max(4, Math.min(event.clientX, innerWidth - menu.offsetWidth - 4)) + 'px';
+      menu.style.top = Math.max(4, Math.min(event.clientY, innerHeight - menu.offsetHeight - 4)) + 'px';
+      menu.firstElementChild.focus({ preventScroll: true });
+    });
+
+    menu.addEventListener('keydown', event => {
+      event.stopPropagation();
+      const buttons = Array.from(menu.children);
+      const index = buttons.indexOf(document.activeElement);
+      if (event.key === 'Escape' || event.key === 'Tab') close(true);
+      else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        buttons[(index + delta + buttons.length) % buttons.length].focus();
+      } else return;
+      event.preventDefault();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!menu.contains(event.target)) close();
+    }, true);
+    elements.list.addEventListener('scroll', () => close());
+    window.addEventListener('blur', () => close());
+    window.addEventListener('resize', () => close());
+    window.api.onWorkspaceModeChanged?.(() => close());
+    return close;
+  }
+
+  const closeNoteMenu = setupNoteMenu();
+
   function setupEventListeners() {
     // Kategori filtre seçimi (Sekmeler)
     elements.categoryFilter.addEventListener('click', (e) => {
@@ -446,7 +518,9 @@ const NotesPanel = (() => {
       const response = await window.api.getNotes(params);
       if (response && response.success) {
         notesList = response.data;
+        closeNoteMenu();
         renderNotes();
+        selection.sync();
         updateCounters();
       } else {
         console.error('Notlar yüklenemedi:', response?.error);
@@ -1473,7 +1547,7 @@ const NotesPanel = (() => {
         elements.categoryPreview.classList.remove('hidden');
         elements.categoryPreview.innerHTML = `
           <span class="note-category-tag category-preview-tag">
-            ${Utils.Icons[cat.icon] || Utils.Icons.folder} ${getLocalizedCategoryName(cat.name)}
+            ${Utils.Icons[cat.icon] || Utils.Icons.folder} ${Utils.escapeHtml(getLocalizedCategoryName(cat.name))}
           </span>
         `;
       } else {

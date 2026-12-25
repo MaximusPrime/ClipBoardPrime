@@ -34,6 +34,7 @@ const ALLOWED_INVOKE_CHANNELS = [
   'get-notes',
   'save-note',
   'delete-note',
+  'delete-notes-batch',
   'toggle-favorite-note',
   'toggle-pin-note',
   'update-note-date',
@@ -131,6 +132,7 @@ contextBridge.exposeInMainWorld('api', {
   // ── Notes ──────────────────────────────────────────────────
   getNotes: (params) => safeInvoke('get-notes', params),
   saveNote: (note) => safeInvoke('save-note', note),
+  deleteNotesBatch: (ids) => safeInvoke('delete-notes-batch', ids),
   deleteNote: (id) => safeInvoke('delete-note', id),
   toggleFavoriteNote: (id) => safeInvoke('toggle-favorite-note', id),
   togglePinNote: (id) => safeInvoke('toggle-pin-note', id),

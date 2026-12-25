@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] - 2026-12-25
+
+### Added
+
+- Multi-selection and confirmed batch deletion across clipboard history and notes, with Ctrl-click, Shift-click and keyboard shortcuts.
+- A seven-action note context menu and localized selection controls in all four supported languages.
+
+### Fixed
+
+- Removed hidden cards from selections and prevented duplicate clipboard cards when loading additional pages.
+- Deferred clipboard image cleanup until the database transaction commits.
+
+### Maintenance
+
+- Updated Electron to 43.10.1, better-sqlite3 to 13.2.0, Koffi to 3.5.1, and electron-builder to 26.18.0.
+- Updated the website and added automated coverage for selection, deletion, and translations.
+
 ## [1.0.4] - 2026-07-28
 
 ### Highlights

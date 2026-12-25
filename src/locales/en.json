@@ -91,6 +91,7 @@
     "itemFavAdded": "Added to favorites",
     "itemFavRemoved": "Removed from favorites",
     "itemDeleted": "Item deleted",
+    "itemDeletedCount": "{{count}} item deleted",
     "itemsDeleted": "{{count}} items deleted",
     "historyCleared": "{{count}} items cleared.",
     "historyClearFailed": "Failed to clear",
@@ -129,6 +130,7 @@
     "importDataTitle": "Import Data",
     "importDataMsg": "The data from the selected backup file will be added to your current database. Do you want to continue?",
     "deleteSelectedTitle": "Delete Selected Items",
+    "deleteSelectedNotes": "Permanently delete the selected notes ({{count}})?",
     "deleteSelectedMsg": "Are you sure you want to delete {{count}} selected items from clipboard history?"
   },
   "selection": {

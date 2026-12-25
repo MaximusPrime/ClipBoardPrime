@@ -486,11 +486,9 @@ test('HTML çeviri anahtarları bütün dil dosyalarında tanımlıdır', () => 
   const html = read('src/index.html');
   const keys = new Set();
   for (const match of html.matchAll(/data-i18n="([^"]+)"/g)) {
-    const expression = match[1];
-    const key = expression.includes(']')
-      ? expression.slice(expression.indexOf(']') + 1)
-      : expression;
-    if (key) keys.add(key);
+    for (const part of match[1].trim().split(/\s+/)) {
+      keys.add(part.replace(/^\[[^\]]+\]/, ''));
+    }
   }
 
   function hasPath(object, dottedPath) {
@@ -576,4 +574,17 @@ test('dil yalnızca ayar kalıcı olarak kaydedilirse arayüze uygulanır', () =
   assert.match(source, /const saved = await saveSetting\('language', lang, false\)/);
   assert.match(source, /if \(!saved\)[\s\S]*?e\.target\.value = window\.i18n\?\.getLanguage\(\) \|\| 'en'/);
   assert.match(source, /if \(!saved\)[\s\S]*?return;[\s\S]*?window\.i18n\.setLanguage\(lang\)/);
+});
+
+test('seçim sayacı, silme ve not menüsü dört dilde eksiksizdir', () => {
+  for (const lang of ['tr', 'en', 'zh', 'pt-BR']) {
+    const locale = JSON.parse(read(`src/locales/${lang}.json`));
+    for (const key of ['showDetail', 'copy', 'edit', 'pin', 'unpin', 'favorite', 'unfavoriteNote', 'delete']) {
+      assert.ok(locale.tooltip[key]?.trim(), lang + ' / ' + key);
+    }
+    const counted = [locale.selection.selectedCount, locale.confirm.deleteSelectedNotes,
+      locale.confirm.deleteSelectedMsg, locale.toast.itemsDeleted, locale.toast.itemDeletedCount];
+    if (lang === 'en' || lang === 'pt-BR') counted.push(locale.selection.selectedCount_plural);
+    for (const label of counted) assert.ok(label?.includes('{{count}}'), lang + ' / ' + label);
+  }
 });

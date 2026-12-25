@@ -1092,6 +1092,19 @@ async function runE2EScenarios() {
     ),
   };
 
+  const exerciseSelection = require('./scripts/selection-e2e');
+  for (const panel of ['clipboard', 'notes']) {
+    applyWorkspaceMode(panel);
+    for (let i = 0; i < 4; i++) {
+      const content = 'E2E ' + i;
+      if (panel === 'notes') db.addNote({ title: content, content });
+      else db.addClipboardItem({ content, content_type: 'text' });
+    }
+    await mainWindow.webContents.executeJavaScript(
+      `(${exerciseSelection.toString()})('${panel}')`
+    );
+  }
+
   const switchBoundsBefore = mainWindow.getBounds();
   for (let index = 0; index < 12; index += 1) {
     applyWorkspaceMode(index % 2 === 0 ? 'clipboard' : 'notes');
@@ -2105,20 +2118,27 @@ function registerIPCHandlers() {
     }
   });
 
-  ipcMain.handle('delete-clipboard-items-batch', async (_event, ids) => {
-    try {
-      if (!Array.isArray(ids)) {
-        return { success: false, error: 'Geçersiz id listesi' };
+  function batchDelete(remove) {
+    return async (_event, ids) => {
+      try {
+        if (!Array.isArray(ids) || !ids.length || !ids.every(id => Number.isSafeInteger(id) && id > 0)) {
+          throw new Error('Geçersiz kimlik listesi');
+        }
+        const deleted = remove([...new Set(ids)]);
+        return { success: true, data: { deleted } };
+      } catch (err) {
+        console.error('Batch delete failed', err);
+        return { success: false, error: err.message };
       }
-      const validIds = ids.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0);
-      const deletedCount = db.deleteClipboardItemsBatch(validIds);
-      markOsClipboardAsKnown();
-      return { success: true, data: { deleted: deletedCount } };
-    } catch (err) {
-      console.error('delete-clipboard-items-batch hatası:', err);
-      return { success: false, error: err.message };
-    }
-  });
+    };
+  }
+
+  ipcMain.handle('delete-notes-batch', batchDelete(db.deleteNotesBatch));
+  ipcMain.handle('delete-clipboard-items-batch', batchDelete(ids => {
+    const deleted = db.deleteClipboardItemsBatch(ids);
+    markOsClipboardAsKnown();
+    return deleted;
+  }));
 
   ipcMain.handle('clear-clipboard-history', async () => {
     try {

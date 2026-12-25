@@ -91,6 +91,7 @@
     "itemFavAdded": "Favorilere eklendi",
     "itemFavRemoved": "Favorilerden çıkarıldı",
     "itemDeleted": "Öğe silindi",
+    "itemDeletedCount": "{{count}} öğe silindi",
     "itemsDeleted": "{{count}} öğe silindi",
     "historyCleared": "{{count}} öğe temizlendi.",
     "historyClearFailed": "Temizlenemedi",
@@ -129,6 +130,7 @@
     "importDataTitle": "Veriyi İçe Aktar",
     "importDataMsg": "Seçilen yedek dosyasındaki veriler mevcut veritabanınıza eklenecektir. Devam etmek istiyor musunuz?",
     "deleteSelectedTitle": "Seçilen Öğeleri Sil",
+    "deleteSelectedNotes": "Seçilen {{count}} not kalıcı olarak silinsin mi?",
     "deleteSelectedMsg": "Seçilen {{count}} pano geçmişi öğesini silmek istediğinize emin misiniz?"
   },
   "selection": {

@@ -926,6 +926,9 @@ img { max-width: 100%; display: block; }
 
 /* ── Selection Bar ────────────────────────────────────────── */
 .selection-bar {
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -977,18 +980,20 @@ img { max-width: 100%; display: block; }
 }
 
 /* Card Selection Mode Styles */
-.clip-item.is-selected {
+.clip-item.is-selected,
+.note-item.is-selected {
   border-color: var(--accent-primary) !important;
   background: color-mix(in srgb, var(--accent-primary) 14%, var(--bg-card)) !important;
   box-shadow: 0 0 0 1px var(--accent-primary), var(--shadow-sm) !important;
 }
 
-.clip-item-checkbox-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  padding-right: 4px;
+.selecting :is(.clip-item, .note-item) button {
+  display: none !important;
+}
+
+.selecting .clip-item-checkbox {
+  flex: none;
+  align-self: center;
 }
 
 .clip-item-checkbox {
@@ -3106,6 +3111,8 @@ body.is-resizing-preview * {
    ═══════════════════════════════════════════════════════════════ */
 
 .context-menu {
+  max-height: calc(100vh - 8px);
+  overflow-y: auto;
   position: fixed;
   min-width: 180px;
   background: var(--bg-secondary);
@@ -3119,6 +3126,9 @@ body.is-resizing-preview * {
 }
 
 .context-menu-item {
+  width: 100%;
+  background: transparent;
+  border: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3130,6 +3140,7 @@ body.is-resizing-preview * {
   transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
+.context-menu-item:focus-visible,
 .context-menu-item:hover {
   background: var(--accent-subtle);
   color: var(--accent-primary);

@@ -91,6 +91,7 @@
     "itemFavAdded": "已添加到收藏夹",
     "itemFavRemoved": "已从收藏夹移除",
     "itemDeleted": "项目已删除",
+    "itemDeletedCount": "已删除 {{count}} 个项目",
     "itemsDeleted": "已删除 {{count}} 个项目",
     "historyCleared": "已清除 {{count}} 条记录。",
     "historyClearFailed": "清除失败",
@@ -129,6 +130,7 @@
     "importDataTitle": "导入数据",
     "importDataMsg": "所选备份文件中的数据将被添加到您当前的数据库中。是否继续？",
     "deleteSelectedTitle": "删除所选项目",
+    "deleteSelectedNotes": "永久删除选中的 {{count}} 条笔记吗？",
     "deleteSelectedMsg": "您确定要删除剪贴板历史记录中选定的 {{count}} 个项目吗？"
   },
   "selection": {

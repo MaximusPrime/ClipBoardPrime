@@ -37,7 +37,7 @@
       <div class="titlebar-actions">
         <!-- Panel actions lifted into titlebar for a more compact chrome -->
         <div class="titlebar-panel-actions titlebar-panel-actions-clipboard" aria-label="Pano işlemleri">
-          <button class="titlebar-btn titlebar-panel-btn" id="clipboard-select-btn" data-tooltip="Çoklu Seçim" data-i18n="[data-tooltip]btn.selectMode" aria-label="Çoklu seçim modunu aç/kapat" type="button">
+          <button class="titlebar-btn titlebar-panel-btn" id="clipboard-select-btn" data-tooltip="Çoklu Seçim" data-i18n="[data-tooltip]btn.selectMode [aria-label]btn.selectMode" aria-label="Çoklu seçim modunu aç/kapat" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
           </button>
           <button class="titlebar-btn titlebar-panel-btn danger" id="clear-history-btn" data-tooltip="Geçmişi Temizle" data-i18n="[data-tooltip]tooltip.clearHistory" aria-label="Geçmişi temizle" type="button">
@@ -45,6 +45,9 @@
           </button>
         </div>
         <div class="titlebar-panel-actions titlebar-panel-actions-notes" aria-label="Not işlemleri">
+          <button class="titlebar-btn titlebar-panel-btn" id="notes-select-btn" data-tooltip="Çoklu Seçim" data-i18n="[data-tooltip]btn.selectMode [aria-label]btn.selectMode" aria-label="Çoklu seçim modunu aç/kapat" type="button">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+          </button>
           <button class="titlebar-btn titlebar-panel-btn" id="manage-categories-btn" data-tooltip="Kategoriler" data-i18n="[data-tooltip]tooltip.categories" aria-label="Kategorileri yönet" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
           </button>
@@ -67,8 +70,8 @@
         <div class="selection-bar hidden" id="clipboard-selection-bar">
           <div class="selection-info">
             <label class="selection-checkbox-label">
-              <input type="checkbox" id="clipboard-select-all-checkbox">
-              <span id="clipboard-selected-count">0 öğe seçildi</span>
+              <input type="checkbox" id="clipboard-select-all-checkbox" data-i18n="[aria-label]btn.selectAll [title]btn.selectAll">
+              <span id="clipboard-selected-count" aria-live="polite">0 öğe seçildi</span>
             </label>
           </div>
           <div class="selection-actions">
@@ -161,6 +164,21 @@
  
       <!-- ─── Notes Panel ─── -->
       <section id="notes-panel" aria-label="Not Defteri Paneli">
+        <div class="selection-bar hidden" id="notes-selection-bar">
+          <div class="selection-info">
+            <label class="selection-checkbox-label">
+              <input type="checkbox" id="notes-select-all-checkbox" data-i18n="[aria-label]btn.selectAll [title]btn.selectAll">
+              <span id="notes-selected-count" aria-live="polite">0 öğe seçildi</span>
+            </label>
+          </div>
+          <div class="selection-actions">
+            <button class="btn btn-danger compact-btn" id="notes-delete-selected-btn" type="button" disabled>
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              <span data-i18n="btn.deleteSelected">Seçilenleri Sil</span>
+            </button>
+            <button class="btn btn-ghost compact-btn" id="notes-cancel-selection-btn" type="button" data-i18n="btn.close">Kapat</button>
+          </div>
+        </div>
         <div class="panel-toolbar panel-toolbar-search-only">
           <div class="panel-search-wrapper">
             <span class="search-icon"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
@@ -677,7 +695,7 @@
                 <img src="../assets/maximus-prime-software.png" alt="Maximus Prime Software Logo" class="about-logo-img">
               </div>
               <h3 class="about-app-title" id="about-app-title">ClipBoardPrime</h3>
-              <p class="about-app-version" id="about-app-version">Sürüm 1.0.4</p>
+              <p class="about-app-version" id="about-app-version">Sürüm 1.0.5</p>
               
               <!-- Uygulama Detay Kartı (App Info Card) -->
               <div class="developer-profile-card">
@@ -1023,8 +1041,8 @@
             <p class="confirm-sub" id="confirm-sub">Bu işlem geri alınamaz.</p>
           </div>
           <div class="confirm-actions">
-            <button class="btn btn-ghost" id="confirm-cancel-btn" aria-label="İşlemi iptal et" type="button">İptal</button>
-            <button class="btn btn-danger" id="confirm-ok-btn" aria-label="İşlemi onayla ve devam et" type="button">Onayla</button>
+            <button class="btn btn-ghost" id="confirm-cancel-btn" data-i18n="btn.cancel [aria-label]btn.cancel" aria-label="İşlemi iptal et" type="button">İptal</button>
+            <button class="btn btn-danger" id="confirm-ok-btn" data-i18n="btn.confirm [aria-label]btn.confirm" aria-label="İşlemi onayla ve devam et" type="button">Onayla</button>
           </div>
         </div>
       </div>
@@ -1040,6 +1058,7 @@
 
   <!-- Scripts -->
   <script src="./js/utils.js"></script>
+  <script src="./js/selection.js"></script>
   <script src="./js/clipboard-panel.js"></script>
   <script src="./js/notes-panel.js"></script>
   <script src="./js/settings.js"></script>

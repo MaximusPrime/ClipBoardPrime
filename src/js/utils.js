@@ -340,7 +340,7 @@ const Utils = (() => {
     const active = document.activeElement;
     if (!active || active === document.body || active === document.documentElement) return true;
     if (active.matches('input, textarea, select') || active.isContentEditable) return false;
-    if (active.closest('.modal-overlay.active, .clipboard-quick-preview.visible')) return false;
+    if (active.closest('.context-menu, .modal-overlay.active, .clipboard-quick-preview.visible')) return false;
     return true;
   }
 

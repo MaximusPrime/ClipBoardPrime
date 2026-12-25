@@ -669,26 +669,25 @@ function deleteClipboardItemsBatch(ids) {
   const deleteStmt = db.prepare('DELETE FROM clipboard_history WHERE id = ?');
   const getStmt = db.prepare('SELECT id, image_path FROM clipboard_history WHERE id = ?');
   let deletedCount = 0;
-
+  const images = [];
   db.transaction(() => {
     for (const id of ids) {
       const item = getStmt.get(id);
-      const res = deleteStmt.run(id);
-      if (res.changes > 0) {
+      if (deleteStmt.run(id).changes) {
         deletedCount++;
-        if (item && item.image_path) {
-          try {
-            if (fs.existsSync(item.image_path)) {
-              fs.unlinkSync(item.image_path);
-            }
-          } catch (err) {
-            console.error('Görsel dosya silme hatası:', err);
-          }
-        }
+        if (item?.image_path) images.push(item.image_path);
       }
     }
   })();
 
+  // Only remove files after SQLite commits the entire batch.
+  for (const file of images) {
+    try {
+      fs.rmSync(file, { force: true });
+    } catch (err) {
+      console.error('Görsel dosya silme hatası:', err);
+    }
+  }
   return deletedCount;
 }
 
@@ -1088,6 +1087,15 @@ function deleteNote(id) {
   const stmt = db.prepare('DELETE FROM notes WHERE id = ?');
   const result = stmt.run(id);
   return result.changes > 0;
+}
+
+function deleteNotesBatch(ids) {
+  const remove = db.prepare('DELETE FROM notes WHERE id = ?');
+  return db.transaction(() => {
+    let deleted = 0;
+    for (const id of ids) deleted += remove.run(id).changes;
+    return deleted;
+  })();
 }
 
 /**
@@ -1995,6 +2003,7 @@ module.exports = {
   getNoteById,
   getNotes,
   deleteNote,
+  deleteNotesBatch,
   reorderNotes,
   toggleFavoriteNote,
   togglePinNote,
