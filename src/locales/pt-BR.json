@@ -447,8 +447,8 @@
 	},
 	"tray": {
 		"show": "Mostrar",
-		"openClipboard": "Abrir Área de Transferência Compacta",
-		"openNotes": "Abrir Notas Compactas",
+		"openClipboard": "Abrir Área de Transferência",
+		"openNotes": "Abrir Notas",
 		"settings": "Configurações",
 		"exit": "Sair",
 		"balloonTitle": "ClipBoardPrime",

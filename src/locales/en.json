@@ -447,8 +447,8 @@
   },
   "tray": {
     "show": "Show",
-    "openClipboard": "Open Compact Clipboard",
-    "openNotes": "Open Compact Notes",
+    "openClipboard": "Open Clipboard",
+    "openNotes": "Open Notes",
     "settings": "Settings",
     "exit": "Exit",
     "balloonTitle": "ClipBoardPrime",

@@ -446,8 +446,8 @@
   },
   "tray": {
     "show": "显示",
-    "openClipboard": "打开紧凑剪贴板",
-    "openNotes": "打开紧凑笔记",
+    "openClipboard": "打开剪贴板",
+    "openNotes": "打开笔记",
     "settings": "设置",
     "exit": "退出",
     "balloonTitle": "ClipBoardPrime",

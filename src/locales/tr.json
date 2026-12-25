@@ -446,8 +446,8 @@
   },
   "tray": {
     "show": "Göster",
-    "openClipboard": "Kompakt Panoyu Aç",
-    "openNotes": "Kompakt Notları Aç",
+    "openClipboard": "Panoyu Aç",
+    "openNotes": "Notları Aç",
     "settings": "Ayarlar",
     "exit": "Çıkış",
     "balloonTitle": "ClipBoardPrime",
