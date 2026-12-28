@@ -94,3 +94,17 @@ li:nth-child(4) .kind { background:#49372c; color:#ffc791; }
   html.scroll-smooth { scroll-behavior:auto; }
   * { transition-duration:0s!important; }
 }
+
+.update-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 28px;
+  max-width: 920px;
+  text-align: left;
+  margin: 40px auto 0;
+  padding-top: 28px;
+  border-top: 1px solid #2c405d;
+}
+.update-guide h3 { font-size: 18px; font-weight: 650; margin-bottom: 10px; }
+.update-guide p { font-size: 15px; line-height: 1.65; color: #aec0d8; }
+.update-guide code, .update-guide strong { color: #d3eaff; }

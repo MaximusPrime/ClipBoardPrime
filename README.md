@@ -8,13 +8,13 @@
 
   Store clipboard history locally, find past content instantly, paste it into the active window, and turn frequently used items into organized notes.
 
-  [![Version](https://img.shields.io/badge/version-1.0.6-6366f1?style=flat-square)](package.json)
+  [![Version](https://img.shields.io/badge/version-1.0.7-6366f1?style=flat-square)](package.json)
   [![Electron](https://img.shields.io/badge/Electron-43-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
   [![Platform](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square&logo=windows&logoColor=white)](#system-requirements)
   [![Windows CI](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml)
   [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
 
-  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.6.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
+  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.7.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -172,13 +172,22 @@ Download the installer or portable executable from the project’s [GitHub Relea
 | `ClipBoardPrime.Setup.Recommended.<version>.exe` | Recommended Windows installation with an optional install directory |
 | `ClipBoardPrime.Portable.<version>.exe` | Keeps application data in the adjacent `data` directory |
 
-The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.6.md#sha-256) before opening it.
+The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.7.md#sha-256) before opening it.
 
 ### Updates
 
-In version 1.0.6 and later, open **Settings → About** to check the latest stable GitHub release and see the last successful check. Daily checks are optional and off by default. While the app is running, they contact GitHub at most once every 24 hours and notify you once per new version. Manual checks are available at any time.
+**Using 1.0.6 or earlier?** Download your edition from [GitHub Releases](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) and exit ClipBoardPrime from the system tray. Install this update manually once. Back up important data first.
 
-GitHub receives a normal network request without your clipboard or note contents. Download and install updates manually. For older versions, start at [GitHub Releases](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest).
+From 1.0.7 onward, open **Settings → About** and check for updates. When a newer stable release is available, click **Update and restart**. The app downloads your current edition, checks its size and SHA-256 against GitHub release metadata, closes, and restarts. Windows may ask for permission. You can cancel during download. If verification fails, the package is discarded. Use the GitHub link if installation is blocked.
+
+Daily notifications are optional and off by default. Checking for updates contacts GitHub without sending clips or notes. Checking alone never starts installation. The integrity check relies on GitHub and the release publisher. The Windows executables are unsigned.
+
+### Portable data and migration
+
+- Start the portable EXE in a writable folder. **Settings → About → Open data folder** shows where your history, notes, images, and preferences live.
+- In-app updates replace the EXE in place. The filename may still contain an older version. Check **About** for the installed version.
+- When updating manually, exit from the tray and replace only the EXE. Keep the adjacent `data` folder intact.
+- Installed and portable editions use separate folders. Before switching editions, computers or Windows accounts, export a password-protected `.cpbackup` file and import it in the new app. The local encryption key is tied to the Windows account.
 
 ### System requirements
 
@@ -191,7 +200,7 @@ GitHub receives a normal network request without your clipboard or note contents
 
 - Node.js 24.15 or a newer 24.x release (recommended)
 - npm
-- Windows for native paste integration and final packaging tests
+- Windows x64 with the .NET Framework 4.x compiler for the update helper and release packaging
 
 ### Set up the project
 
@@ -217,6 +226,7 @@ npm run rebuild
 | `npm run check` | Validate JavaScript syntax |
 | `npm test` | Run automated tests using Electron’s Node runtime |
 | `npm run test:e2e` | Exercise onboarding, themes, window recovery, and workspace switching in Electron |
+| `npm run test:updater` | Verify Windows helper handoff with a local test executable for each edition |
 | `npm run build` | Build Windows installer and portable packages |
 | `npm run rebuild` | Rebuild native dependencies for Electron |
 
@@ -246,6 +256,7 @@ Before submitting changes or producing a release:
 npm run check
 npm test
 npm run test:e2e
+npm run test:updater
 npm audit
 npm run build
 ```

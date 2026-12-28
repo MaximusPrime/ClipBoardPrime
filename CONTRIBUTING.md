@@ -88,12 +88,13 @@ npm run dev
 
 ## Değişiklikleri doğrulama
 
-Windows üzerinde aşağıdaki kontrolleri çalıştırın. Electron testi geçici bir profil kullanır.
+Windows x64 üzerinde aşağıdaki kontrolleri çalıştırın. Güncelleme testi ve paketleme için .NET Framework 4.x derleyicisi gerekir. Electron testi geçici bir profil kullanır.
 
 ```powershell
 npm run check
 npm test
 npm run test:e2e
+npm run test:updater
 npm audit
 ```
 

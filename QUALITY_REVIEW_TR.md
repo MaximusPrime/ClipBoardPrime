@@ -1,10 +1,10 @@
 # ClipBoardPrime kalite taraması
 
-28 Aralık 2026 · Windows x64 · v1.0.6
+28 Aralık 2026 · Windows x64 · v1.0.7
 
 ## Sonuç
 
-19 JavaScript dosyası sözdizimi kontrolünden geçti. 76 otomatik test başarılı oldu. Son düzeltmeden sonra geçici profille iki ardışık Electron testi geçti. Uygulamanın bağımlılık ağacında npm audit bilinen açık bildirmedi.
+20 JavaScript dosyası sözdizimi kontrolünden geçti. 80 otomatik test başarılı oldu. Geçici profilde Electron testi geçti. Uygulamanın bağımlılık ağacında npm audit bilinen açık bildirmedi.
 
 | Alan | Doğrulama ve kapsam |
 | --- | --- |
@@ -18,6 +18,13 @@
 | Kısayollar ve içerik | Kısayol doğrulaması, metin dönüşümü, JSON tanıma ve Türkçe şifre etiketleri sınandı. |
 | Arayüz ve uygulama sınırları | Dört dilin çeviri anahtarları, klavye ve önizleme işleyicileri, pencere izinleri ve süreçler arası çağrılar kaynak kodu kontrollerinden geçti. |
 | Windows paketi | İmzasız kurulum ve taşınabilir paketleri oluşturuldu. Paket içindeki SQLite ile bellek sorgusu çalıştı ve Koffi yüklendi. |
+
+## Tek tıkla güncelleme
+
+- Dört dilde 18 güncelleme metni ve metin içindeki değişkenler eşleşti.
+- GitHub’daki v1.0.6 Portable dosyası indirildi. Boyutu ve SHA-256 değeri doğrulandı. Dosya çalıştırılmadı.
+- Geçici dizinde örnek v1.0.8 yanıtı ve test programıyla indirme, doğrulama, kapanış ve yeniden başlatma denendi. Portable dosyası değişti ve örnek veri korundu. Kurulum testi gerçek bir yükleyici yerine gelen parametreleri kaydeden bir program çalıştırdı.
+- Canlı bir sonraki sürüme yükseltme, Windows izin pencereleri, SmartScreen ve farklı taşınabilir disk biçimleri elle denenmedi.
 
 ## Güncelleme ve web sitesi
 

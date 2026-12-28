@@ -61,3 +61,15 @@ test('GitHub request has a fixed endpoint and skips prereleases', async t => {
   });
   await assert.rejects(latestRelease(), /Invalid stable/);
 });
+
+test('update labels and placeholders match in every supported language', () => {
+  const english = require('../src/locales/en.json').updates;
+  for (const language of ['tr', 'pt-BR', 'zh']) {
+    const labels = require('../src/locales/' + language + '.json').updates;
+    assert.deepEqual(Object.keys(labels).sort(), Object.keys(english).sort());
+    for (const [key, text] of Object.entries(english)) {
+      assert.ok(labels[key].trim(), language + '/' + key);
+      assert.deepEqual(labels[key].match(/{{\w+}}/g), text.match(/{{\w+}}/g), key);
+    }
+  }
+});

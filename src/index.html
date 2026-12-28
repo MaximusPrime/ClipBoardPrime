@@ -694,17 +694,25 @@
                 <img src="../assets/maximus-prime-software.png" alt="Maximus Prime Software Logo" class="about-logo-img">
               </div>
               <h3 class="about-app-title" id="about-app-title">ClipBoardPrime</h3>
-              <p class="about-app-version" id="about-app-version">Sürüm 1.0.6</p>
+              <p class="about-app-version" id="about-app-version">Sürüm 1.0.7</p>
               
               <div class="update-card">
                 <strong id="update-status" role="status"></strong>
                 <span id="update-time"></span>
                 <div class="update-actions">
+                  <button type="button" class="btn btn-primary hidden" id="install-update" data-i18n="updates.install">Güncelle ve yeniden başlat</button>
                   <button type="button" class="btn btn-primary" id="check-updates" data-i18n="updates.check">Güncellemeleri kontrol et</button>
                   <button type="button" class="btn btn-default about-link hidden" id="update-link" data-i18n="updates.open">GitHub’da aç</button>
                 </div>
                 <label><input type="checkbox" id="daily-updates"> <span data-i18n="updates.daily"></span></label>
                 <small data-i18n="updates.privacy"></small>
+              </div>
+
+              <div class="update-card hidden" id="portable-storage">
+                <strong data-i18n="settings.portableTitle"></strong>
+                <small data-i18n="updates.storage"></small>
+                <code id="portable-data-path"></code>
+                <button type="button" class="btn btn-default" id="open-portable-data" data-i18n="updates.folder"></button>
               </div>
 
               <!-- Uygulama Detay Kartı (App Info Card) -->
@@ -1065,6 +1073,12 @@
     <div class="context-menu hidden" id="context-menu"></div>
 
   </div>
+
+  <dialog id="update-dialog" aria-labelledby="download-status">
+    <strong id="download-status" role="status"></strong>
+    <progress max="100" aria-labelledby="download-status"></progress>
+    <button type="button" class="btn btn-default" id="cancel-update" data-i18n="btn.cancel"></button>
+  </dialog>
 
   <!-- Scripts -->
   <script src="./js/utils.js"></script>

@@ -74,7 +74,17 @@ const SettingsPanel = (() => {
     const status = document.getElementById('update-status');
     const time = document.getElementById('update-time');
     const link = document.getElementById('update-link');
+    const install = document.getElementById('install-update');
+    const dialog = document.getElementById('update-dialog');
+    const cancel = document.getElementById('cancel-update');
+    const downloadStatus = document.getElementById('download-status');
+    const progress = dialog.querySelector('progress');
+    let available;
     function render(result) {
+      available = result.available;
+      install.classList.toggle('hidden', !available);
+      check.classList.toggle('btn-primary', !available);
+      check.classList.toggle('btn-default', Boolean(available));
       const t = window.i18n.t;
       daily.checked = result.daily;
       status.textContent = result.failed ? t('updates.error') : result.available
@@ -92,6 +102,45 @@ const SettingsPanel = (() => {
       catch { status.textContent = window.i18n.t('updates.error'); }
     }
     window.api.onUpdateStatus(render);
+    window.api.onUpdateProgress(percent => {
+      progress.value = percent;
+      downloadStatus.textContent = window.i18n.t(percent === 100 ? 'updates.verifying' : 'updates.downloading', { percent });
+    });
+    document.getElementById('open-portable-data').addEventListener('click', async () => {
+      if (!await window.api.openPortableData()) Utils.showToast(window.i18n.t('toast.genericError'), 'error');
+    });
+    function stopDownload() {
+      cancel.disabled = true;
+      window.api.cancelUpdate();
+    }
+    cancel.addEventListener('click', stopDownload);
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      stopDownload();
+    });
+    dialog.addEventListener('keydown', event => event.stopPropagation());
+    install.addEventListener('click', async () => {
+      if (!available || dialog.open) return;
+      if (document.querySelector('#note-editor-modal.active, #clip-editor-modal.active, #category-manager-modal.active')) {
+        status.textContent = window.i18n.t('updates.saveFirst');
+        return;
+      }
+      cancel.disabled = false;
+      progress.removeAttribute('value');
+      downloadStatus.textContent = window.i18n.t('updates.checking');
+      dialog.showModal();
+      let result;
+      try { result = await window.api.installUpdate(available); }
+      catch { result = { success: false }; }
+      if (result.success) {
+        cancel.disabled = true;
+        downloadStatus.textContent = window.i18n.t('updates.restarting');
+        return;
+      }
+      dialog.close();
+      if (result.cancelled) await refresh();
+      else status.textContent = window.i18n.t('updates.installError');
+    });
     document.querySelector('[data-tab="about"]').addEventListener('click', refresh);
     check.addEventListener('click', async () => {
       check.disabled = true;
@@ -471,6 +520,8 @@ const SettingsPanel = (() => {
 
             // Taşınabilir (Portable) Sürüm
             if (isPortableMode) {
+              document.getElementById('portable-storage').classList.remove('hidden');
+              document.getElementById('portable-data-path').textContent = appInfo.portableData;
               const i = window.i18n;
               elements.changeLocationBtn.disabled = true;
               elements.changeLocationBtn.classList.add('disabled');

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.7](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.6...v1.0.7) - 2026-12-28
+
+### Added
+
+- **Update and restart** for installed and portable Windows editions, with progress, cancellation, and package size and SHA-256 checks.
+- Portable data path and an **Open data folder** action in Settings → About.
+- Update instructions in all four interface languages, including what to keep during a manual portable upgrade.
+
+### Upgrade note
+
+Users on 1.0.6 or earlier need one manual upgrade. In-app installation becomes available for subsequent releases.
+
 ## [1.0.6](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.5...v1.0.6) - 2026-12-28
 
 ### Added

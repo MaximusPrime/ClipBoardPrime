@@ -50,6 +50,7 @@ const ALLOWED_INVOKE_CHANNELS = [
   'paste-to-active-window',
   'reorder-notes',
   'reorder-categories',
+  'open-portable-data', 'install-update', 'cancel-update',
   'update-status', 'check-updates', 'set-daily-updates',
   'open-external',
   'get-app-info',
@@ -72,7 +73,7 @@ const ALLOWED_ON_CHANNELS = [
   'window-visibility-changed',
   'clipboard-context-action',
   'workspace-mode-changed',
-  'history-cleaned', 'update-status',
+  'history-cleaned', 'update-status', 'update-progress',
 ];
 
 /**
@@ -169,6 +170,10 @@ contextBridge.exposeInMainWorld('api', {
   onHistoryCleaned: (callback) => safeOn('history-cleaned', callback),
 
   // ── Utilities ──────────────────────────────────────────────
+  installUpdate: tag => safeInvoke('install-update', tag),
+  cancelUpdate: () => safeInvoke('cancel-update'),
+  openPortableData: () => safeInvoke('open-portable-data'),
+  onUpdateProgress: callback => safeOn('update-progress', callback),
   getUpdateStatus: () => safeInvoke('update-status'),
   checkUpdates: () => safeInvoke('check-updates'),
   setDailyUpdates: enabled => safeInvoke('set-daily-updates', enabled),

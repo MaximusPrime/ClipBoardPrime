@@ -3,7 +3,7 @@ import { version } from '../../package.json';
 const release = 'https://github.com/MaximusPrime/ClipBoardPrime/releases/';
 const downloads = [
   ['Windows installer', 'Recommended', 'Choose an installation folder and launch ClipBoardPrime from the Start menu.', 'Setup.Recommended'],
-  ['Portable edition', 'No installation', 'Run from a writable folder. Keep the adjacent data folder when replacing the executable.', 'Portable']
+  ['Portable edition', 'No installation', 'Run from a writable folder. Your clips, notes, images and settings are kept in the data folder beside the EXE.', 'Portable']
 ];
 ---
 <section id="installation" class="download-section">
@@ -20,6 +20,15 @@ const downloads = [
       ))}
     </div>
     <p class="download-help">Both files are unsigned. Review the <a href={release + 'tag/v' + version}>release notes and SHA-256 checksums</a> before running them.</p>
-    <p class="download-help">Starting with v1.0.6, open <strong>Settings → About</strong> to check for updates or enable daily notifications. Installation stays manual.</p>
+    <div class="update-guide">
+      <article>
+        <h3>Updating from an older version?</h3>
+        <p>For v1.0.6 or earlier, download your current edition above and exit the app from the tray. Run the installer or replace the portable EXE. From v1.0.7 onward, choose <strong>Settings → About → Update and restart</strong> when a newer release is available.</p>
+      </article>
+      <article>
+        <h3>Keep your Portable data</h3>
+        <p>Keep the <code>data</code> folder beside the EXE. In-app updates preserve it. For a manual update, replace only the EXE. Find the folder under <strong>Settings → About → Open data folder</strong>. If you switch editions or computers, export an encrypted backup first and import it in the new app.</p>
+      </article>
+    </div>
   </div>
 </section>

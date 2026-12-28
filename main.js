@@ -21,6 +21,7 @@ const {
   screen,
   safeStorage,
 } = require('electron');
+const { installUpdate } = require('./lib/install-update');
 const { createUpdates } = require('./lib/updates');
 const path = require('path');
 const fs = require('fs');
@@ -1134,8 +1135,13 @@ async function runE2EScenarios() {
     if ((await window.api.getUpdateStatus()).daily) throw new Error('Daily checks must be opt-in');
     get('check-updates').click();
     for (let i = 0; i < 50 && get('check-updates').disabled; i++) await new Promise(r => setTimeout(r, 20));
-    if (!get('update-status').textContent.includes('1.0.99') || !get('update-link').dataset.url.endsWith('/v1.0.99')) {
+    if (get('install-update').classList.contains('hidden') || !get('update-status').textContent.includes('1.0.99') || !get('update-link').dataset.url.endsWith('/v1.0.99')) {
       throw new Error('Update UI failed');
+    }
+    get('install-update').click();
+    for (let i = 0; i < 50 && get('update-dialog').open; i++) await new Promise(r => setTimeout(r, 20));
+    if (get('update-dialog').open || get('update-status').textContent !== window.i18n.t('updates.installError')) {
+      throw new Error('Unpackaged update guard failed');
     }
   })()`);
   const exerciseSelection = require('./scripts/selection-e2e');
@@ -2122,6 +2128,49 @@ function registerIPCHandlers() {
   const checkDaily = () => updates.check().then(status => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-status', status);
   }).catch(error => console.warn('Update check:', error.message));
+  let updateController;
+  ipcMain.handle('open-portable-data', async () => {
+    if (!isPortable || !activeDataDir) return false;
+    return (await shell.openPath(activeDataDir)) === '';
+  });
+  ipcMain.handle('cancel-update', () => {
+    updateController?.abort();
+  });
+  ipcMain.handle('install-update', async (event, expected) => {
+    const portableFile = isPortable ? process.env.PORTABLE_EXECUTABLE_FILE : null;
+    const supported = isPortable
+      ? portableFile && path.isAbsolute(portableFile)
+        && path.dirname(portableFile) === process.env.PORTABLE_EXECUTABLE_DIR
+        && path.extname(portableFile).toLowerCase() === '.exe' && fs.existsSync(portableFile)
+      : fs.existsSync(path.join(path.dirname(process.execPath), 'Uninstall ClipBoardPrime.exe'));
+    if (event.sender !== mainWindow?.webContents || !expected || updates.status().available !== expected
+        || updateController || !supported || !app.isPackaged || isE2E || process.platform !== 'win32') {
+      return { success: false };
+    }
+    updateController = new AbortController();
+    const { signal } = updateController;
+    const abort = () => updateController?.abort();
+    app.once('before-quit', abort);
+    event.sender.once('destroyed', abort);
+    try {
+      await installUpdate({
+        expected, current: app.getVersion(), portableFile, temp: app.getPath('temp'), userData: app.getPath('userData'), signal,
+        errorMessage: getTranslation('updates.installError'),
+        progress: percent => {
+          if (!event.sender.isDestroyed()) event.sender.send('update-progress', percent);
+        },
+      });
+      setImmediate(() => app.quit());
+      return { success: true };
+    } catch (error) {
+      if (!signal.aborted) console.error('Update failed:', error.message);
+      updateController = null;
+      return { success: false, cancelled: signal.aborted };
+    } finally {
+      app.removeListener('before-quit', abort);
+      event.sender.removeListener('destroyed', abort);
+    }
+  });
   ipcMain.handle('update-status', () => updates.status());
   ipcMain.handle('check-updates', () => updates.check(true));
   ipcMain.handle('set-daily-updates', (_event, enabled) => {
@@ -2144,6 +2193,7 @@ function registerIPCHandlers() {
           version: app.getVersion(),
           isDev: isDev,
           isPortable: isPortable,
+          portableData: isPortable ? activeDataDir : null,
           author: 'Maximus Prime',
         }
       };
