@@ -41,6 +41,7 @@ function decryptText(value) {
 
 function run() {
   db.initialize(workerData.dataDirectory, '', {
+    existingOnly: true,
     encrypt: encryptText,
     decrypt: decryptText,
     fingerprint: fingerprintText,

@@ -511,9 +511,9 @@ test('pencere konumu kapanışta güvenle saklanır ve geçici imleç konumu son
   assert.match(source, /getNormalBounds\(\)/);
   assert.match(source, /windowMaximized/);
   assert.match(source, /saveWindowBoundsNow\(\)/);
-  assert.match(source, /if \(transientWindowPosition\) return/);
-  assert.match(source, /isExpectedTransientMove/);
-  assert.match(source, /if \(isExpectedTransientMove\) return/);
+  assert.match(source, /transientWindowPosition.original.x/);
+  assert.match(source, /mainWindow.on\('will-move'/);
+  assert.match(source, /if \(persist\) saveWindowBoundsNow\(\)/);
   assert.match(source, /if \(mainWindow\.isMaximized\(\) \|\| mainWindow\.isFullScreen\(\)\) return/);
 });
 

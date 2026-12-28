@@ -59,6 +59,7 @@ test('yedekten not favori ve sıralama alanlarını geri yükler', () => {
     const [note] = db.getNotes({ pinned: true });
     assert.equal(note.is_favorite, 1);
     assert.equal(note.sort_order, 7);
+    assert.equal(note.category_id, db.getDefaultCategoryId());
   } finally {
     cleanup(directory);
   }
@@ -332,6 +333,86 @@ test('toplu silme yalnızca seçilen kayıtları siler ve gerçek sayıyı dönd
       assert.equal(get(ids[1]).content, 'iki');
       assert.ok(!get(ids[2]));
     }
+  } finally {
+    cleanup(directory);
+  }
+});
+
+test('Genel sıralamadan bağımsız seçilir ve açıkça belirtilen kategori korunur', () => {
+  const directory = createDatabase();
+  try {
+    const general = db.getCategories().find(cat => cat.name === 'Genel');
+    const github = db.addCategory({ name: 'GitHub', sort_order: -1 });
+    assert.equal(db.getCategories()[0].id, github.id);
+    assert.equal(db.addNote({ content: 'yeni' }).category_id, general.id);
+    assert.equal(db.addNote({ content: 'özel', category_id: github.id }).category_id, github.id);
+    assert.equal(db.getDefaultCategoryId(general.id), github.id);
+  } finally {
+    cleanup(directory);
+  }
+});
+
+test('filtreli toplu seçim sayfa sınırını aşar ve sonradan eklenenleri silmez', () => {
+  const directory = createDatabase();
+  try {
+    for (let i = 0; i < 55; i++) db.addClipboardItem({ content: 'batch ' + i, content_type: 'text' });
+    const other = db.addClipboardItem({ content: 'other', content_type: 'text' });
+    const { ids } = db.getClipboardHistory({ search: 'batch', idsOnly: true });
+    assert.equal(ids.length, 55);
+    const later = db.addClipboardItem({ content: 'batch later', content_type: 'text' });
+    assert.equal(db.deleteClipboardItemsBatch(ids), 55);
+    assert.ok(db.getClipboardItemById(later.id));
+    assert.ok(db.getClipboardItemById(other.id));
+  } finally {
+    cleanup(directory);
+  }
+});
+
+test('geçmiş sınırı yalnızca gerçekten kaldırılan görselin dosyasını siler', () => {
+  const directory = createDatabase();
+  try {
+    db.saveSetting('maxHistory', '2');
+    const pinned = db.addClipboardItem({ content: 'sabit', content_type: 'text' });
+    db.togglePin(pinned.id);
+    const oldest = db.addClipboardItem({ content: 'önce', content_type: 'text' });
+    const file = path.join(directory, 'sample.png');
+    fs.writeFileSync(file, 'fixture');
+    const image = db.addClipboardItem({ content: 'resim', content_type: 'image', image_path: file });
+    db.addClipboardItem({ content: 'sonra', content_type: 'text' });
+    assert.equal(db.getClipboardItemById(oldest.id), null);
+    assert.equal(db.getClipboardItemById(image.id).image_path, file);
+    assert.ok(fs.existsSync(file));
+    db.addClipboardItem({ content: 'en son', content_type: 'text' });
+    assert.equal(db.getClipboardItemById(image.id), null);
+    assert.ok(!fs.existsSync(file));
+    assert.ok(db.getClipboardItemById(pinned.id).is_pinned);
+  } finally {
+    cleanup(directory);
+  }
+});
+
+test('not düzenleme, filtreler, kategori silme ve tercihler yeniden açıldığında korunur', () => {
+  const directory = createDatabase();
+  try {
+    const category = db.addCategory({ name: 'Proje' });
+    const note = db.addNote({ category_id: category.id, content: 'taslak' });
+    db.updateNote({ ...note, title: 'Sürüm', content: 'güncel' });
+    db.togglePinNote(note.id);
+    db.toggleFavoriteNote(note.id);
+    const filter = { search: 'güncel', pinned: true, favorite: true };
+    assert.equal(db.getNotes({ ...filter, category_id: category.id })[0].id, note.id);
+    db.deleteCategory(category.id);
+    db.saveSetting('theme', 'light');
+    db.saveSetting('windowBounds', JSON.stringify({ width: 623, height: 731 }));
+    db.close();
+    db.initialize(directory);
+    assert.equal(db.getSetting('theme'), 'light');
+    assert.equal(JSON.parse(db.getSetting('windowBounds')).width, 623);
+    const [saved] = db.getNotes(filter);
+    assert.equal(saved.title, 'Sürüm');
+    assert.equal(saved.category_id, db.getDefaultCategoryId());
+    assert.ok(db.deleteNote(saved.id));
+    assert.equal(db.getNotes(filter).length, 0);
   } finally {
     cleanup(directory);
   }

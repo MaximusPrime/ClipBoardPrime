@@ -36,6 +36,7 @@
     "confirm": "Confirm",
     "back": "Back",
     "next": "Next",
+    "selectToDelete": "Select items to delete",
     "selectMode": "Select",
     "deleteSelected": "Delete Selected",
     "selectAll": "Select All",
@@ -130,8 +131,8 @@
     "importDataTitle": "Import Data",
     "importDataMsg": "The data from the selected backup file will be added to your current database. Do you want to continue?",
     "deleteSelectedTitle": "Delete Selected Items",
-    "deleteSelectedNotes": "Permanently delete the selected notes ({{count}})?",
-    "deleteSelectedMsg": "Are you sure you want to delete {{count}} selected items from clipboard history?"
+    "deleteSelectedNotes": "Permanently delete the selected notes ({{count}})? Selected pinned items will also be deleted.",
+    "deleteSelectedMsg": "Are you sure you want to delete {{count}} selected items from clipboard history? Selected pinned items will also be deleted."
   },
   "selection": {
     "selectedCount": "{{count}} item selected",
@@ -380,6 +381,18 @@
     "pinned": "pinned",
     "active": "Active",
     "watching": "Watching clipboard"
+  },
+  "updates": {
+    "check": "Check for updates",
+    "open": "View on GitHub",
+    "daily": "Check daily and notify me of new releases",
+    "privacy": "Checks connect to GitHub without sending clips or notes. You install updates manually.",
+    "available": "New version available · {{version}}",
+    "last": "Last successful check · {{time}}",
+    "error": "Could not check for updates. Please try again later.",
+    "current": "You’re up to date.",
+    "ready": "No checks yet.",
+    "checking": "Checking…"
   },
   "about": {
     "tagline": "Fast, secure and offline with local SQLite database.",

@@ -22,7 +22,7 @@ Bu rehber, projeye katkı sağlarken uymanız gereken kuralları, iş akışın�
 Projeye birçok farklı şekilde katkıda bulunabilirsiniz:
 *   Karşılaştığınız hataları rapor ederek.
 *   Yeni özellikler ve iyileştirmeler önererek.
-*   Dokümantasyonu güncelleyerek veya Türkçe/İngilizce çevirileri iyileştirerek.
+*   Dokümantasyonu güncelleyerek veya Türkçe, İngilizce, Brezilya Portekizcesi ve Basitleştirilmiş Çince çevirileri iyileştirerek.
 *   Kod yazarak, hataları gidererek veya yeni özellikler ekleyerek.
 
 ---
@@ -63,7 +63,7 @@ cd ClipBoardPrime
 
 ### 2. Bağımlılıkları Yükleyin
 ```bash
-npm install
+npm ci
 ```
 
 > [!IMPORTANT]
@@ -86,11 +86,24 @@ npm run dev
 
 ---
 
+## Değişiklikleri doğrulama
+
+Windows üzerinde aşağıdaki kontrolleri çalıştırın. Electron testi geçici bir profil kullanır.
+
+```powershell
+npm run check
+npm test
+npm run test:e2e
+npm audit
+```
+
+Web sitesi değişikliklerinde `website` klasöründe `npm ci`, `npm run check` ve `npm run build` komutlarını çalıştırın. Arayüz metinlerini dört dilde de güncelleyin. Hata kayıtlarından ve ekran görüntülerinden kişisel bilgileri, pano içeriğini ve erişim anahtarlarını çıkarın.
+
 ## 🎨 Kodlama Standartları
 
 Kod kalitesini korumak için lütfen aşağıdaki kurallara dikkat edin:
 
-*   **Javascript**: ES6+ standartlarına uygun, temiz ve okunabilir kod yazın. Modüler yapıları ve asenkron operasyonları (`async/await`) tercih edin.
+*   **JavaScript**: ES6+ standartlarına uygun, temiz ve okunabilir kod yazın. Modüler yapıları ve asenkron operasyonları (`async/await`) tercih edin.
 *   **CSS**: Vanilla CSS kullanıyoruz. Arayüzün responsive ve modern olmasına, layout shift oluşturmayacak şekilde düzenlenmesine özen gösterin.
 *   **Değişken ve Fonksiyon İsimleri**: Anlamlı, camelCase formatında isimlendirmeler kullanın (örn: `copyToClipboard`, `handleCardCollapse`).
 *   **Yorum Satırları**: Karmaşık mantıksal işlemleri açıklayan kısa ve öz yorum satırları ekleyin. Mevcut kodun yapısını bozacak gereksiz yorumlardan kaçının.

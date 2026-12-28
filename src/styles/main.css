@@ -943,6 +943,8 @@ img { max-width: 100%; display: block; }
 }
 
 .selection-info {
+  font-size: 12px;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4457,3 +4459,24 @@ body, input, textarea, select, button {
 .expand-icon {
   transition: transform 0.2s ease;
 }
+
+.update-card {
+  width: 100%;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: 14px;
+  text-align: left;
+  font-size: 13px;
+}
+.update-card small, #update-time {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.update-card label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.update-card input { accent-color: var(--accent-primary); }

@@ -1,7 +1,7 @@
 'use strict';
 
 // Executed inside the isolated E2E renderer.
-module.exports = async function exerciseSelection(panel) {
+module.exports = async function exerciseSelection(panel, github, general) {
   const byId = id => document.getElementById(id);
   const get = suffix => byId(panel + '-' + suffix);
   const rows = () => Array.from(get('list').querySelectorAll(':scope > [data-id]'));
@@ -12,6 +12,8 @@ module.exports = async function exerciseSelection(panel) {
   const notes = panel === 'notes';
   if (notes) await window.NotesPanel.loadNotes();
   else await window.ClipboardPanel.loadHistory();
+  check(!byId('clear-history-btn') && get('select-btn').classList.contains('danger'), 'trash action');
+  check(get('selection-bar').querySelector('[data-i18n="btn.selectAll"]').textContent.trim(), 'select all label');
   check(rows().length === 4, 'initial rows ' + rows().length);
   const [first, second, third, last] = rows();
   const invalid = await (notes ? window.api.deleteNotesBatch : window.api.deleteClipboardItemsBatch)(
@@ -65,5 +67,37 @@ module.exports = async function exerciseSelection(panel) {
     check(byId('note-editor-modal').classList.contains('active')
       && byId('note-edit-id').value === card.dataset.id, 'edit target');
     window.NotesPanel.closeEditorModal();
+    await window.NotesPanel.loadCategories();
+    document.querySelector('#notes-category-filters [data-category="' + github + '"]').click();
+    byId('new-note-btn').click();
+    check(general !== github && Number(byId('note-edit-category').value) === general, 'default category');
+    byId('note-edit-title').value = 'General note';
+    byId('note-editor-form').requestSubmit();
+    for (let i = 0; i < 100 && byId('note-editor-modal').classList.contains('active'); i++) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    const saved = await window.api.getNotes({ search: 'General note' });
+    check(saved.data.length === 1 && saved.data[0].category_id === general, 'saved category');
   }
+};
+
+module.exports.pages = async function exercisePages() {
+  const get = suffix => document.getElementById('clipboard-' + suffix);
+  const waitFor = async (condition, label) => {
+    for (let i = 0; i < 100; i++) {
+      if (condition()) return;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    throw new Error(label);
+  };
+  window.ClipboardPanel.setSearch('pagedtest');
+  await waitFor(() => get('list').querySelectorAll('.clip-item').length === 50, 'first page');
+  get('select-btn').click();
+  get('select-all-checkbox').click();
+  await waitFor(() => get('selected-count').textContent.includes('55'), 'select across pages');
+  get('list').querySelector('.clip-item').click();
+  if (!get('selected-count').textContent.includes('54')) throw new Error('deselect one');
+  get('delete-selected-btn').click();
+  document.getElementById('confirm-ok-btn').click();
+  await waitFor(() => get('list').querySelectorAll('.clip-item').length === 1, 'filtered survivors');
 };

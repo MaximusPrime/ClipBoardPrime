@@ -128,14 +128,21 @@ function initialize(userDataPath, customLocation, options = {}) {
     const legacyDbPath = path.join(baseDir, 'clipboard-pro.db');
     dbPath = path.join(baseDir, 'clipboard-prime.db');
     const isExistingInstallation = fs.existsSync(dbPath) || fs.existsSync(legacyDbPath);
-    migrateLegacyDatabaseFiles(legacyDbPath, dbPath);
-    db = new Database(dbPath);
+    // Background jobs share the initialized database. Never migrate, reseed
+    // categories or rebuild the search index while the UI is using it.
+    if (!options.existingOnly) migrateLegacyDatabaseFiles(legacyDbPath, dbPath);
+    db = new Database(dbPath, { fileMustExist: Boolean(options.existingOnly) });
 
     // Performans ayarları
     db.pragma('journal_mode = WAL');
     db.pragma('synchronous = NORMAL');
     db.pragma('foreign_keys = ON');
     db.pragma('cache_size = -8000'); // 8MB cache
+
+    if (options.existingOnly) {
+      ftsAvailable = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clipboard_history_fts'").get());
+      return true;
+    }
 
     // Tabloları oluştur
     createTables();
@@ -545,14 +552,19 @@ function getClipboardHistory(params = {}) {
     ? 'WHERE ' + whereClauses.join(' AND ')
     : '';
 
+  if (params.idsOnly === true) {
+    const ids = db.prepare(`SELECT ch.id FROM ${tableSQL} ${whereSQL}`).pluck().all(...queryParams);
+    return { ids };
+  }
+
   // Toplam sayı
   const countStmt = db.prepare(`SELECT COUNT(*) as total FROM ${tableSQL} ${whereSQL}`);
   const { total } = countStmt.get(...queryParams);
 
   // Öğeler — pinned öğeler her zaman üstte
   const orderClause = params.pinned
-    ? 'ORDER BY ch.is_pinned DESC, ch.created_at DESC'
-    : 'ORDER BY ch.created_at DESC';
+    ? 'ORDER BY ch.is_pinned DESC, ch.created_at DESC, ch.id DESC'
+    : 'ORDER BY ch.created_at DESC, ch.id DESC';
   
   const itemsStmt = db.prepare(`
     SELECT ch.* FROM ${tableSQL} ${whereSQL}
@@ -696,7 +708,7 @@ function deleteClipboardItemsBatch(ids) {
  */
 function initializeClipboardFts() {
   try {
-    db.exec(`
+    db.transaction(() => db.exec(`
       DROP TRIGGER IF EXISTS clipboard_history_fts_ai;
       DROP TRIGGER IF EXISTS clipboard_history_fts_ad;
       DROP TRIGGER IF EXISTS clipboard_history_fts_au;
@@ -748,7 +760,7 @@ function initializeClipboardFts() {
       SELECT id, content, COALESCE(preview, ''), content_type
       FROM clipboard_history
       WHERE is_sensitive = 0;
-    `);
+    `))();
     ftsAvailable = true;
   } catch (err) {
     ftsAvailable = false;
@@ -847,23 +859,16 @@ function enforceMaxHistory() {
   if (total > maxHistory) {
     const excess = total - maxHistory;
 
-    // Silinecek görsellerin yollarını al
+    // Return only paths belonging to rows actually evicted by the limit.
     const images = db.prepare(`
-      SELECT image_path FROM clipboard_history
-      WHERE is_pinned = 0 AND image_path IS NOT NULL
-      ORDER BY created_at ASC
-      LIMIT ?
-    `).all(excess);
-
-    const deleteStmt = db.prepare(`
       DELETE FROM clipboard_history WHERE id IN (
         SELECT id FROM clipboard_history
         WHERE is_pinned = 0
-        ORDER BY created_at ASC
+        ORDER BY created_at ASC, id ASC
         LIMIT ?
       )
-    `);
-    deleteStmt.run(excess);
+      RETURNING image_path
+    `).all(excess);
 
     for (const img of images) {
       try {
@@ -1191,22 +1196,14 @@ function getCategories() {
 }
 
 /**
- * Varsayılan kategori (sort_order ASC, id ASC).
- * En az bir kategori yoksa seedDefaults ile oluşturulmalı.
+ * Genel silindiyse kullanıcı sırasındaki ilk kategoriyi kullan.
  */
 function getDefaultCategoryId(excludeId = null) {
-  if (excludeId != null) {
-    const row = db
-      .prepare(
-        'SELECT id FROM categories WHERE id != ? ORDER BY sort_order ASC, id ASC LIMIT 1'
-      )
-      .get(excludeId);
-    return row ? row.id : null;
-  }
-  const row = db
-    .prepare('SELECT id FROM categories ORDER BY sort_order ASC, id ASC LIMIT 1')
-    .get();
-  return row ? row.id : null;
+  const row = db.prepare(`
+    SELECT id FROM categories WHERE id IS NOT ?
+    ORDER BY (trim(name) = 'Genel' COLLATE NOCASE) DESC, sort_order, id LIMIT 1
+  `).get(excludeId);
+  return row?.id ?? null;
 }
 
 /**
@@ -1661,6 +1658,7 @@ function importAll(data) {
         )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
+      const fallbackCategory = getDefaultCategoryId();
       const checkNote = db.prepare('SELECT id FROM notes WHERE title = ? AND content = ? AND created_at = ?');
 
       for (const note of data.data.notes) {
@@ -1670,7 +1668,7 @@ function importAll(data) {
 
         const newCategoryId = note.category_id && categoryIdMap[note.category_id]
           ? categoryIdMap[note.category_id]
-          : null;
+          : fallbackCategory;
 
         noteStmt.run(
           note.title,

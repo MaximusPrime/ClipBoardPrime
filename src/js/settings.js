@@ -68,7 +68,49 @@ const SettingsPanel = (() => {
   /**
    * Olay dinleyicilerini tanımlar
    */
+  function setupUpdates() {
+    const check = document.getElementById('check-updates');
+    const daily = document.getElementById('daily-updates');
+    const status = document.getElementById('update-status');
+    const time = document.getElementById('update-time');
+    const link = document.getElementById('update-link');
+    function render(result) {
+      const t = window.i18n.t;
+      daily.checked = result.daily;
+      status.textContent = result.failed ? t('updates.error') : result.available
+        ? t('updates.available', { version: result.available })
+        : t(result.checked ? 'updates.current' : 'updates.ready');
+      time.textContent = result.checked ? t('updates.last', {
+        time: new Date(result.checked).toLocaleString(window.i18n.getLanguage()),
+      }) : '';
+      link.classList.toggle('hidden', !result.available);
+      link.dataset.url = result.available
+        ? 'https://github.com/MaximusPrime/ClipBoardPrime/releases/tag/' + result.available : '';
+    }
+    async function refresh() {
+      try { render(await window.api.getUpdateStatus()); }
+      catch { status.textContent = window.i18n.t('updates.error'); }
+    }
+    window.api.onUpdateStatus(render);
+    document.querySelector('[data-tab="about"]').addEventListener('click', refresh);
+    check.addEventListener('click', async () => {
+      check.disabled = true;
+      status.textContent = window.i18n.t('updates.checking');
+      try { render(await window.api.checkUpdates()); }
+      catch { status.textContent = window.i18n.t('updates.error'); }
+      finally { check.disabled = false; }
+    });
+    daily.addEventListener('change', async () => {
+      daily.disabled = true;
+      try { await window.api.setDailyUpdates(daily.checked); await refresh(); }
+      catch { daily.checked = !daily.checked; status.textContent = window.i18n.t('updates.error'); }
+      finally { daily.disabled = false; }
+    });
+    void refresh();
+  }
+
   function setupEventListeners() {
+    setupUpdates();
     // Kapatma butonları
     elements.closeBtn.addEventListener('click', () => closeSettingsModal());
     elements.footerCloseBtn.addEventListener('click', () => closeSettingsModal());

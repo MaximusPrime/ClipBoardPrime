@@ -37,16 +37,13 @@
       <div class="titlebar-actions">
         <!-- Panel actions lifted into titlebar for a more compact chrome -->
         <div class="titlebar-panel-actions titlebar-panel-actions-clipboard" aria-label="Pano işlemleri">
-          <button class="titlebar-btn titlebar-panel-btn" id="clipboard-select-btn" data-tooltip="Çoklu Seçim" data-i18n="[data-tooltip]btn.selectMode [aria-label]btn.selectMode" aria-label="Çoklu seçim modunu aç/kapat" type="button">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-          </button>
-          <button class="titlebar-btn titlebar-panel-btn danger" id="clear-history-btn" data-tooltip="Geçmişi Temizle" data-i18n="[data-tooltip]tooltip.clearHistory" aria-label="Geçmişi temizle" type="button">
+          <button class="titlebar-btn titlebar-panel-btn danger" id="clipboard-select-btn" data-tooltip="Silmek için seç" data-i18n="[data-tooltip]btn.selectToDelete [aria-label]btn.selectToDelete" aria-label="Silmek için seç" aria-pressed="false" aria-controls="clipboard-selection-bar" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
           </button>
         </div>
         <div class="titlebar-panel-actions titlebar-panel-actions-notes" aria-label="Not işlemleri">
-          <button class="titlebar-btn titlebar-panel-btn" id="notes-select-btn" data-tooltip="Çoklu Seçim" data-i18n="[data-tooltip]btn.selectMode [aria-label]btn.selectMode" aria-label="Çoklu seçim modunu aç/kapat" type="button">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+          <button class="titlebar-btn titlebar-panel-btn danger" id="notes-select-btn" data-tooltip="Silmek için seç" data-i18n="[data-tooltip]btn.selectToDelete [aria-label]btn.selectToDelete" aria-label="Silmek için seç" aria-pressed="false" aria-controls="notes-selection-bar" type="button">
+            <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
           </button>
           <button class="titlebar-btn titlebar-panel-btn" id="manage-categories-btn" data-tooltip="Kategoriler" data-i18n="[data-tooltip]tooltip.categories" aria-label="Kategorileri yönet" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
@@ -71,8 +68,9 @@
           <div class="selection-info">
             <label class="selection-checkbox-label">
               <input type="checkbox" id="clipboard-select-all-checkbox" data-i18n="[aria-label]btn.selectAll [title]btn.selectAll">
-              <span id="clipboard-selected-count" aria-live="polite">0 öğe seçildi</span>
+              <span data-i18n="btn.selectAll">Tümünü Seç</span>
             </label>
+            <span id="clipboard-selected-count" aria-live="polite">0 öğe seçildi</span>
           </div>
           <div class="selection-actions">
             <button class="btn btn-danger compact-btn" id="clipboard-delete-selected-btn" type="button" disabled>
@@ -168,8 +166,9 @@
           <div class="selection-info">
             <label class="selection-checkbox-label">
               <input type="checkbox" id="notes-select-all-checkbox" data-i18n="[aria-label]btn.selectAll [title]btn.selectAll">
-              <span id="notes-selected-count" aria-live="polite">0 öğe seçildi</span>
+              <span data-i18n="btn.selectAll">Tümünü Seç</span>
             </label>
+            <span id="notes-selected-count" aria-live="polite">0 öğe seçildi</span>
           </div>
           <div class="selection-actions">
             <button class="btn btn-danger compact-btn" id="notes-delete-selected-btn" type="button" disabled>
@@ -695,8 +694,19 @@
                 <img src="../assets/maximus-prime-software.png" alt="Maximus Prime Software Logo" class="about-logo-img">
               </div>
               <h3 class="about-app-title" id="about-app-title">ClipBoardPrime</h3>
-              <p class="about-app-version" id="about-app-version">Sürüm 1.0.5</p>
+              <p class="about-app-version" id="about-app-version">Sürüm 1.0.6</p>
               
+              <div class="update-card">
+                <strong id="update-status" role="status"></strong>
+                <span id="update-time"></span>
+                <div class="update-actions">
+                  <button type="button" class="btn btn-primary" id="check-updates" data-i18n="updates.check">Güncellemeleri kontrol et</button>
+                  <button type="button" class="btn btn-default about-link hidden" id="update-link" data-i18n="updates.open">GitHub’da aç</button>
+                </div>
+                <label><input type="checkbox" id="daily-updates"> <span data-i18n="updates.daily"></span></label>
+                <small data-i18n="updates.privacy"></small>
+              </div>
+
               <!-- Uygulama Detay Kartı (App Info Card) -->
               <div class="developer-profile-card">
                 <div class="developer-avatar"><img src="../assets/logo.png" alt="Logo"></div>

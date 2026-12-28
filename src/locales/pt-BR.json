@@ -36,6 +36,7 @@
 		"confirm": "Confirmar",
 		"back": "Voltar",
 		"next": "Próximo",
+		"selectToDelete": "Selecionar para excluir",
 		"selectMode": "Selecionar",
 		"deleteSelected": "Excluir Selecionados",
 		"selectAll": "Selecionar Tudo",
@@ -130,8 +131,8 @@
 		"importDataTitle": "Importar Dados",
 		"importDataMsg": "Os dados do arquivo de backup selecionado serão adicionados ao seu banco de dados atual. Deseja continuar?",
 		"deleteSelectedTitle": "Excluir Itens Selecionados",
-		"deleteSelectedNotes": "Excluir permanentemente as notas selecionadas ({{count}})?",
-		"deleteSelectedMsg": "Tem certeza de que deseja excluir os {{count}} itens selecionados do histórico da área de transferência?"
+		"deleteSelectedNotes": "Excluir permanentemente as notas selecionadas ({{count}})? Os itens fixados selecionados também serão excluídos.",
+		"deleteSelectedMsg": "Tem certeza de que deseja excluir os {{count}} itens selecionados do histórico da área de transferência? Os itens fixados selecionados também serão excluídos."
 	},
 	"selection": {
 		"selectedCount": "{{count}} item selecionado",
@@ -380,6 +381,18 @@
 		"pinned": "fixado(s)",
 		"active": "Ativo",
 		"watching": "Monitorando área de transferência"
+	},
+	"updates": {
+		"check": "Verificar atualizações",
+		"open": "Ver no GitHub",
+		"daily": "Verificar diariamente e avisar sobre novas versões",
+		"privacy": "A verificação acessa o GitHub sem enviar notas ou itens da área de transferência. A instalação é manual.",
+		"available": "Nova versão disponível · {{version}}",
+		"last": "Última verificação bem-sucedida · {{time}}",
+		"error": "Não foi possível verificar. Tente novamente mais tarde.",
+		"current": "Você está usando a versão mais recente.",
+		"ready": "Nenhuma verificação até agora.",
+		"checking": "Verificando…"
 	},
 	"about": {
 		"tagline": "Rápido, seguro e offline com banco de dados SQLite local.",

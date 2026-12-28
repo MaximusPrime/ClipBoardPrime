@@ -36,6 +36,7 @@
     "confirm": "Onayla",
     "back": "Geri",
     "next": "İleri",
+    "selectToDelete": "Silmek için seç",
     "selectMode": "Seç",
     "deleteSelected": "Seçilenleri Sil",
     "selectAll": "Tümünü Seç",
@@ -130,8 +131,8 @@
     "importDataTitle": "Veriyi İçe Aktar",
     "importDataMsg": "Seçilen yedek dosyasındaki veriler mevcut veritabanınıza eklenecektir. Devam etmek istiyor musunuz?",
     "deleteSelectedTitle": "Seçilen Öğeleri Sil",
-    "deleteSelectedNotes": "Seçilen {{count}} not kalıcı olarak silinsin mi?",
-    "deleteSelectedMsg": "Seçilen {{count}} pano geçmişi öğesini silmek istediğinize emin misiniz?"
+    "deleteSelectedNotes": "Seçilen {{count}} not kalıcı olarak silinsin mi? Seçili sabitler de silinir.",
+    "deleteSelectedMsg": "Seçilen {{count}} pano geçmişi öğesini silmek istediğinize emin misiniz? Seçili sabitler de silinir."
   },
   "selection": {
     "selectedCount": "{{count}} öğe seçildi"
@@ -379,6 +380,18 @@
     "pinned": "sabitlenmiş",
     "active": "Aktif",
     "watching": "Pano izleniyor"
+  },
+  "updates": {
+    "check": "Güncellemeleri kontrol et",
+    "open": "GitHub’da aç",
+    "daily": "Her gün kontrol et ve yeni sürümü bildir",
+    "privacy": "Kontrol GitHub’a bağlanır. Pano ve notlar gönderilmez. Kurulum size aittir.",
+    "available": "Yeni sürüm mevcut · {{version}}",
+    "last": "Son başarılı kontrol · {{time}}",
+    "error": "Kontrol edilemedi. Daha sonra tekrar deneyin.",
+    "current": "Sürümünüz güncel.",
+    "ready": "Henüz kontrol edilmedi.",
+    "checking": "Kontrol ediliyor…"
   },
   "about": {
     "tagline": "Yerel SQLite veritabanı ile hızlı, güvenli ve çevrimdışı.",

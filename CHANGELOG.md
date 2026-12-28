@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.6](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.5...v1.0.6) - 2026-12-28
+
+### Added
+
+- Manual update checks in Settings → About and optional daily notifications for stable GitHub releases.
+- An interactive website preview with searchable sample clips and notes, plus keyboard-accessible screenshot dialogs.
+
+### Changed
+
+- Clipboard and Notes now use one trash button to open selection mode. Select All covers every filtered page. The confirmation warns that pinned selections are included.
+- New notes start in General regardless of the active filter or category order.
+
+### Fixed
+
+- Restored window size after hiding and reopening, including repeated placement near the cursor on Windows.
+- Kept newer image files intact when the history limit removes older text entries.
+- Prevented background statistics and backup tasks from rebuilding the search index during active searches.
+- Applied current filters to incoming clipboard entries and ignored outdated note search responses.
+- Recognized Turkish password labels and assigned a fallback category to imported notes without a matching category.
+
 ## [1.0.5] - 2026-12-25
 
 ### Added

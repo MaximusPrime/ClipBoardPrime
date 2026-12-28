@@ -1,7 +1,6 @@
 'use strict';
 
-// Only rendered cards can be selected. Reconcile by ID after every refresh.
-function createPanelSelection(panel, reload) {
+function createPanelSelection(panel, reload, fetchIds) {
   const get = suffix => document.getElementById(panel + '-' + suffix);
   const list = get('list');
   const toggle = get('select-btn');
@@ -14,6 +13,16 @@ function createPanelSelection(panel, reload) {
   let active = false;
   let anchor = null;
   let pending = false;
+  let total = null;
+  let acrossPages = false;
+  let revision = 0;
+
+  function resetPages() {
+    revision++;
+    total = null;
+    acrossPages = false;
+    if (active) sync();
+  }
 
   function cards() {
     return Array.from(list.querySelectorAll(selector));
@@ -23,7 +32,9 @@ function createPanelSelection(panel, reload) {
     if (!active) return;
     const rows = cards();
     const visible = new Set(rows.map(row => row.dataset.id));
-    for (const id of selected) if (!visible.has(id)) selected.delete(id);
+    if (!acrossPages) {
+      for (const id of selected) if (!visible.has(id)) selected.delete(id);
+    }
     if (!visible.has(anchor)) anchor = null;
 
     for (const row of rows) {
@@ -44,13 +55,15 @@ function createPanelSelection(panel, reload) {
     const plural = count !== 1 && ['en', 'pt-BR'].includes(window.i18n.getLanguage());
     get('selected-count').textContent = window.i18n.t(
       plural ? 'selection.selectedCount_plural' : 'selection.selectedCount', { count });
-    all.checked = count > 0 && count === visible.size;
+    all.checked = count > 0 && count === (total ?? visible.size);
     all.indeterminate = count > 0 && !all.checked;
     all.disabled = !visible.size;
     remove.disabled = !count || pending;
   }
 
   function setActive(value) {
+    revision++;
+    acrossPages = false;
     active = value;
     selected.clear();
     anchor = null;
@@ -67,6 +80,7 @@ function createPanelSelection(panel, reload) {
 
   function select(row, range = false) {
     if (!active) setActive(true);
+    revision++;
     const id = row.dataset.id;
     if (range && anchor) {
       const ids = cards().map(card => card.dataset.id);
@@ -84,10 +98,29 @@ function createPanelSelection(panel, reload) {
     row.focus({ preventScroll: true });
   }
 
-  function selectAll(checked) {
+  async function selectAll(checked) {
+    const request = ++revision;
     selected.clear();
     anchor = null;
-    if (checked) cards().forEach(row => selected.add(row.dataset.id));
+    acrossPages = false;
+    const rows = cards();
+    if (checked && fetchIds && rows.length && total > rows.length) {
+      sync();
+      all.disabled = true;
+      try {
+        // Freeze the matching IDs at selection time, including unloaded pages.
+        const ids = await fetchIds();
+        if (request !== revision) return;
+        acrossPages = true;
+        total = ids.length;
+        ids.forEach(id => selected.add(String(id)));
+      } catch (error) {
+        if (request !== revision) return;
+        Utils.showToast(window.i18n.t('toast.genericError'), 'error');
+      }
+    } else if (checked) {
+      rows.forEach(row => selected.add(row.dataset.id));
+    }
     sync();
   }
 
@@ -153,5 +186,5 @@ function createPanelSelection(panel, reload) {
     event.stopPropagation();
   }, true);
 
-  return { sync, select };
+  return { sync, select, resetPages, setTotal(value) { total = value; } };
 }

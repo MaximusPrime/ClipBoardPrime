@@ -21,6 +21,7 @@ const {
   screen,
   safeStorage,
 } = require('electron');
+const { createUpdates } = require('./lib/updates');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -617,9 +618,26 @@ if (!gotTheLock) {
 // Pencere Oluşturma
 // ═══════════════════════════════════════════════════════════════
 
-function createWindow() {
+// Windows can add a frame rounding offset on every setBounds/setPosition.
+function correctWindowSize(target) {
+  const actual = mainWindow.getBounds();
+  const dw = actual.width - target.width;
+  const dh = actual.height - target.height;
+  if ((dw || dh) && Math.abs(dw) <= 4 && Math.abs(dh) <= 4) {
+    mainWindow.setBounds({
+      x: target.x, y: target.y,
+      width: target.width - dw, height: target.height - dh,
+    }, false);
+  }
+}
+
+function restoreWindowBounds(bounds) {
+  mainWindow.setBounds(bounds, false);
+  correctWindowSize(bounds);
+}
+
+function createWindow(runTests = isE2E) {
   // Kaydedilmiş pencere konumu ve boyutunu oku
-  // Varsayılan olarak en küçük boyutta (900x600) başlasın
   let windowBounds = { width: 540, height: 640 };
   let isFirstRun = false;
   let initialMode = 'clipboard';
@@ -692,6 +710,7 @@ function createWindow() {
     },
   });
 
+  restoreWindowBounds(windowBounds);
   if (shouldRestoreMaximized) mainWindow.maximize();
 
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
@@ -702,7 +721,7 @@ function createWindow() {
   mainWindow.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => {
     callback(false);
   });
-  if (isE2E) {
+  if (runTests) {
     mainWindow.webContents.once('did-finish-load', () => {
       runE2EScenarios().catch((error) => {
         process.stdout.write(`CBP_E2E_ERROR:${error.stack || error.message}\n`);
@@ -732,6 +751,7 @@ function createWindow() {
   });
 
   mainWindow.on('hide', () => {
+    if (!isQuitting) saveWindowBoundsNow();
     mainWindow.webContents.send('window-visibility-changed', { visible: false });
   });
 
@@ -764,13 +784,24 @@ function createWindow() {
   // Pencere boyutu/konumu ve büyütülmüş durumu değişince kaydet.
   // İmleç yanında açma gibi geçici konumlandırmalar kullanıcının son konumunu ezmez.
   const saveBounds = () => {
-    if (transientWindowPosition) return;
-    if (mainWindow && !mainWindow.isDestroyed() && !isApplyingWorkspaceBounds) {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized() || mainWindow.isFullScreen()) return;
+    if (!isApplyingWorkspaceBounds) {
       try {
         const bounds = mainWindow.isMaximized()
           ? mainWindow.getNormalBounds()
           : mainWindow.getBounds();
-        db.saveSetting(workspaceBoundsKey(db.getSetting('workspaceMode')), JSON.stringify(bounds));
+        if (transientWindowPosition) {
+          bounds.x = transientWindowPosition.original.x;
+          bounds.y = transientWindowPosition.original.y;
+          const { original, resized } = transientWindowPosition;
+          // Frame rounding during a move must not become a new saved size.
+          if (!resized && Math.abs(bounds.width - original.width) <= 4
+              && Math.abs(bounds.height - original.height) <= 4) {
+            bounds.width = original.width;
+            bounds.height = original.height;
+          }
+        }
+        db.saveSetting(workspaceBoundsKey(), JSON.stringify(bounds));
         db.saveSetting('windowMaximized', String(mainWindow.isMaximized()));
       } catch (err) {
         console.error('Pencere boyutu/konumu kaydedilemedi:', err);
@@ -780,26 +811,20 @@ function createWindow() {
   saveWindowBoundsNow = saveBounds;
   const saveBoundsDebounced = debounce(saveBounds, 500);
 
-  mainWindow.on('resize', saveBoundsDebounced);
-  mainWindow.on('move', () => {
-    if (transientWindowPosition) {
-      const [x, y] = mainWindow.getPosition();
-      const isExpectedTransientMove = (
-        Date.now() <= transientWindowPosition.expiresAt
-        && x === transientWindowPosition.x
-        && y === transientWindowPosition.y
-      );
-      if (isExpectedTransientMove) return;
-      transientWindowPosition = null;
-    }
-    saveBoundsDebounced();
+  mainWindow.on('will-resize', () => {
+    if (transientWindowPosition) transientWindowPosition.resized = true;
   });
+  mainWindow.on('resize', saveBoundsDebounced);
+  // Only a user drag makes a temporary cursor position permanent.
+  mainWindow.on('will-move', () => { transientWindowPosition = null; });
+  mainWindow.on('move', saveBoundsDebounced);
   mainWindow.on('maximize', saveBoundsDebounced);
   mainWindow.on('unmaximize', saveBoundsDebounced);
 
   // Pencere kapandığında referansı temizle
   mainWindow.on('closed', () => {
     mainWindow = null;
+    transientWindowPosition = null;
     saveWindowBoundsNow = () => {};
   });
 }
@@ -1028,7 +1053,7 @@ function showWindow() {
     const constrained = constrainBoundsToDisplay(current);
     const changed = ['x', 'y', 'width', 'height']
       .some((key) => current[key] !== constrained[key]);
-    if (changed) mainWindow.setBounds(constrained, false);
+    if (changed) restoreWindowBounds(constrained);
   }
   mainWindow.show();
   mainWindow.focus();
@@ -1039,6 +1064,16 @@ async function runE2EScenarios() {
   mainWindow.show();
   mainWindow.focus();
   await wait(250);
+  if (!detectSensitiveContent('ŞİFRE: test') || !detectSensitiveContent('şifre=test')
+      || detectSensitiveContent('şifresiz metin') || !isCodeContent('{"sample":1}')) {
+    throw new Error('İçerik sınıflandırma kontrolü başarısız.');
+  }
+  if (validateAccelerator('Ctrl+Shift+N', 'Test') !== 'Ctrl+Shift+N') throw new Error('Kısayol reddedildi.');
+  for (const shortcut of ['Ctrl+C', 'Alt+F4', 'A']) {
+    let rejected = false;
+    try { validateAccelerator(shortcut, 'Test'); } catch { rejected = true; }
+    if (!rejected) throw new Error('Geçersiz kısayol kabul edildi: ' + shortcut);
+  }
   const initialBounds = mainWindow.getBounds();
   mainWindow.setSize(initialBounds.width, 520, false);
   await wait(200);
@@ -1092,6 +1127,17 @@ async function runE2EScenarios() {
     ),
   };
 
+  const github = db.addCategory({ name: 'GitHub', sort_order: -1 });
+  const general = db.getDefaultCategoryId();
+  await mainWindow.webContents.executeJavaScript(`(async () => {
+    const get = id => document.getElementById(id);
+    if ((await window.api.getUpdateStatus()).daily) throw new Error('Daily checks must be opt-in');
+    get('check-updates').click();
+    for (let i = 0; i < 50 && get('check-updates').disabled; i++) await new Promise(r => setTimeout(r, 20));
+    if (!get('update-status').textContent.includes('1.0.99') || !get('update-link').dataset.url.endsWith('/v1.0.99')) {
+      throw new Error('Update UI failed');
+    }
+  })()`);
   const exerciseSelection = require('./scripts/selection-e2e');
   for (const panel of ['clipboard', 'notes']) {
     applyWorkspaceMode(panel);
@@ -1101,9 +1147,15 @@ async function runE2EScenarios() {
       else db.addClipboardItem({ content, content_type: 'text' });
     }
     await mainWindow.webContents.executeJavaScript(
-      `(${exerciseSelection.toString()})('${panel}')`
+      `(${exerciseSelection.toString()})('${panel}', ${github.id}, ${general})`
     );
   }
+
+  applyWorkspaceMode('clipboard');
+  for (let i = 0; i < 55; i++) db.addClipboardItem({ content: 'pagedtest ' + i, content_type: 'text' });
+  const exercisePages = require('./scripts/selection-e2e').pages;
+  await mainWindow.webContents.executeJavaScript(`(${exercisePages.toString()})()`);
+  if (db.getClipboardHistory().total !== 3) throw new Error('Filtered batch deleted unrelated items');
 
   const switchBoundsBefore = mainWindow.getBounds();
   for (let index = 0; index < 12; index += 1) {
@@ -1129,13 +1181,30 @@ async function runE2EScenarios() {
 
   const rememberedBeforeCursorOpen = db.getSetting(workspaceBoundsKey());
   db.saveSetting('windowOpenPosition', 'cursor');
-  positionWindowForOpen();
-  await wait(700);
+  for (let i = 0; i < 3; i++) positionWindowForOpen();
+  applyWorkspaceMode('notes');
+  await wait(1100);
+  saveWindowBoundsNow();
   const cursorPositionKeepsRememberedBounds = (
     db.getSetting(workspaceBoundsKey()) === rememberedBeforeCursorOpen
   );
+  if (!cursorPositionKeepsRememberedBounds) {
+    throw new Error(JSON.stringify({ rememberedBeforeCursorOpen, saved: db.getSetting(workspaceBoundsKey()), transientWindowPosition }));
+  }
   db.saveSetting('windowOpenPosition', 'remember');
+  positionWindowForOpen();
 
+  mainWindow.setSize(582, 612, false);
+  const resized = mainWindow.getBounds();
+  mainWindow.hide();
+  mainWindow.destroy();
+  createWindow(false);
+  await new Promise(resolve => mainWindow.webContents.once('did-finish-load', resolve));
+  await wait(350);
+  const restored = mainWindow.getBounds();
+  if (resized.width !== restored.width || resized.height !== restored.height) {
+    throw new Error(JSON.stringify({ resized, restored }));
+  }
   mainWindow.maximize();
   await wait(700);
   const maximizedStatePersisted = db.getSetting('windowMaximized') === 'true';
@@ -1212,8 +1281,8 @@ function constrainBoundsToDisplay(bounds) {
     y: safeY + Math.round(safeHeight / 2),
   });
   const area = display.workArea;
-  const width = Math.max(320, Math.min(safeWidth, area.width));
-  const height = Math.max(400, Math.min(safeHeight, area.height));
+  const width = Math.min(area.width, Math.max(420, Math.round(safeWidth)));
+  const height = Math.min(area.height, Math.max(520, Math.round(safeHeight)));
   return {
     width,
     height,
@@ -1226,9 +1295,7 @@ function applyWorkspaceMode(mode, options = {}) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const persist = options.persist !== false;
   const safeMode = normalizeWorkspaceMode(mode);
-  if (persist) {
-    db.saveSetting(workspaceBoundsKey(), JSON.stringify(mainWindow.getBounds()));
-  }
+  if (persist) saveWindowBoundsNow();
   if (persist) db.saveSetting('workspaceMode', safeMode);
   mainWindow.webContents.send('workspace-mode-changed', { mode: safeMode });
 
@@ -1242,7 +1309,7 @@ function applyWorkspaceMode(mode, options = {}) {
   if (workspaceBoundsReleaseTimer) clearTimeout(workspaceBoundsReleaseTimer);
   mainWindow.setMinimumSize(420, 520);
   mainWindow.setResizable(true);
-  mainWindow.setBounds(constrained, true);
+  restoreWindowBounds(constrained);
   workspaceBoundsReleaseTimer = setTimeout(() => {
     if (transitionId === workspaceBoundsTransitionId) {
       isApplyingWorkspaceBounds = false;
@@ -1262,12 +1329,20 @@ function hideWindow() {
  */
 function positionWindowForOpen() {
   if (!mainWindow || mainWindow.isDestroyed() || !db.isReady()) return;
-  if (db.getSetting('windowOpenPosition') !== 'cursor') return;
   if (mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
+  if (db.getSetting('windowOpenPosition') !== 'cursor') {
+    if (transientWindowPosition) {
+      const { original, resized } = transientWindowPosition;
+      transientWindowPosition = null;
+      restoreWindowBounds(resized ? { ...mainWindow.getBounds(), x: original.x, y: original.y } : original);
+    }
+    return;
+  }
 
   const cursor = screen.getCursorScreenPoint();
   const display = screen.getDisplayNearestPoint(cursor);
-  const bounds = mainWindow.getBounds();
+  const bounds = transientWindowPosition && !transientWindowPosition.resized
+    ? transientWindowPosition.original : mainWindow.getBounds();
   const workArea = display.workArea;
   const gap = 12;
   const maxX = workArea.x + workArea.width - bounds.width;
@@ -1275,16 +1350,9 @@ function positionWindowForOpen() {
   const x = Math.min(Math.max(cursor.x + gap, workArea.x), maxX);
   const y = Math.min(Math.max(cursor.y + gap, workArea.y), maxY);
 
-  const transientPosition = {
-    x: Math.round(x),
-    y: Math.round(y),
-    expiresAt: Date.now() + 1000,
-  };
-  transientWindowPosition = transientPosition;
-  mainWindow.setPosition(transientWindowPosition.x, transientWindowPosition.y, false);
-  setTimeout(() => {
-    if (transientWindowPosition === transientPosition) transientWindowPosition = null;
-  }, 1000);
+  transientWindowPosition ??= { original: bounds };
+  mainWindow.setPosition(Math.round(x), Math.round(y), false);
+  correctWindowSize({ ...bounds, x: Math.round(x), y: Math.round(y) });
 }
 
 function sameNativeWindow(first, second) {
@@ -1841,7 +1909,7 @@ function detectSensitiveContent(text) {
     // Kredi kartı (13-19 hane arası yaygın kredi kartı şemaları: Visa, MC, Amex, Troy vb.)
     /\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|6(?:011|5[0-9]{2})[0-9]{12}|3[47][0-9]{13}|3(?:0[0-5]|[68][0-9])[0-9]{11}|(?:2131|1800|35\d{3})\d{11})\b/,
     // E-posta + şifre kombinasyonu veya anahtar kelimeler
-    /\b(?:password|şifre|parola|passwd|secret)\s*[:=]\s*\S+/i,
+    /(?:^|[^\p{L}\p{N}_])(?:password|ş[iİ]fre|parola|passwd|secret)\s*[:=]\s*\S+/iu,
     // API anahtarı veya Secret (AWS, Google, GitHub, Slack vb. yaygın formatlar)
     /\b(?:AIzaSy[A-Za-z0-9-_]{33}|ghp_[a-zA-Z0-9]{36}|github_pat_[a-zA-Z0-9]{82}|xox[baprs]-[0-9a-zA-Z-]{10,48}|SG\.[a-zA-Z0-9_-]{22}\.[a-zA-Z0-9_-]{43})\b/i,
     // JWT token algılama (Format: header.payload.signature)
@@ -2046,6 +2114,27 @@ function relaunchAsAdministrator() {
 // ═══════════════════════════════════════════════════════════════
 
 function registerIPCHandlers() {
+  const updates = createUpdates(path.join(app.getPath('userData'), 'updates.json'),
+    app.getVersion(), (tag) => {
+      const message = getTranslation('updates.available').replace('{{version}}', tag);
+      tray?.displayBalloon({ title: 'ClipBoardPrime', content: message });
+    }, isE2E ? async () => 'v1.0.99' : undefined);
+  const checkDaily = () => updates.check().then(status => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-status', status);
+  }).catch(error => console.warn('Update check:', error.message));
+  ipcMain.handle('update-status', () => updates.status());
+  ipcMain.handle('check-updates', () => updates.check(true));
+  ipcMain.handle('set-daily-updates', (_event, enabled) => {
+    const status = updates.setDaily(enabled);
+    if (enabled) void checkDaily();
+    return status;
+  });
+  if (!isE2E) {
+    const first = setTimeout(checkDaily, 15000);
+    const timer = setInterval(checkDaily, 30 * 60 * 1000);
+    app.once('before-quit', () => { clearTimeout(first); clearInterval(timer); });
+  }
+
   ipcMain.handle('get-app-info', async () => {
     try {
       return {
@@ -2857,7 +2946,8 @@ function registerIPCHandlers() {
         x: area.x + Math.round((area.width - width) / 2),
         y: area.y + Math.round((area.height - height) / 2),
       });
-      mainWindow.setBounds(bounds, true);
+      transientWindowPosition = null;
+      restoreWindowBounds(bounds);
       db.saveSetting(workspaceBoundsKey(), JSON.stringify(bounds));
       db.saveSetting('windowMaximized', 'false');
       return { success: true, data: bounds };

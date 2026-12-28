@@ -36,6 +36,7 @@
     "confirm": "确认",
     "back": "返回",
     "next": "下一步",
+    "selectToDelete": "选择要删除的项目",
     "selectMode": "选择",
     "deleteSelected": "删除所选",
     "selectAll": "全选",
@@ -130,8 +131,8 @@
     "importDataTitle": "导入数据",
     "importDataMsg": "所选备份文件中的数据将被添加到您当前的数据库中。是否继续？",
     "deleteSelectedTitle": "删除所选项目",
-    "deleteSelectedNotes": "永久删除选中的 {{count}} 条笔记吗？",
-    "deleteSelectedMsg": "您确定要删除剪贴板历史记录中选定的 {{count}} 个项目吗？"
+    "deleteSelectedNotes": "永久删除选中的 {{count}} 条笔记吗？ 已选中的置顶项也会被删除。",
+    "deleteSelectedMsg": "您确定要删除剪贴板历史记录中选定的 {{count}} 个项目吗？ 已选中的置顶项也会被删除。"
   },
   "selection": {
     "selectedCount": "已选择 {{count}} 项"
@@ -379,6 +380,18 @@
     "pinned": "条已固定",
     "active": "运行中",
     "watching": "正在监视剪贴板"
+  },
+  "updates": {
+    "check": "检查更新",
+    "open": "在 GitHub 上查看",
+    "daily": "每天检查并通知我有新版本",
+    "privacy": "检查时会连接 GitHub，不会发送剪贴板内容或笔记。请手动安装更新。",
+    "available": "发现新版本 · {{version}}",
+    "last": "上次成功检查 · {{time}}",
+    "error": "无法检查更新，请稍后重试。",
+    "current": "已是最新版本。",
+    "ready": "尚未检查。",
+    "checking": "正在检查…"
   },
   "about": {
     "tagline": "使用本地 SQLite 数据库，快速、安全、离线运行。",

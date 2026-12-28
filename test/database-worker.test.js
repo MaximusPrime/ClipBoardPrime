@@ -46,3 +46,26 @@ test('veritabanı worker şifreli yedeği ana thread dışında oluşturur', asy
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('arka plan istatistikleri açık arama dizinini ve kategorileri değiştirmez', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'clipboard-prime-stats-'));
+  let probe;
+  try {
+    db.initialize(directory);
+    const category = db.getCategories().find(cat => cat.name === 'Kod');
+    db.deleteCategory(category.id);
+    db.addClipboardItem({ content_type: 'text', content: 'aranabilir' });
+    const Database = require('better-sqlite3');
+    probe = new Database(db.getDbPath(), { readonly: true });
+    const version = () => probe.pragma('schema_version', { simple: true });
+    const before = version();
+    await Promise.all([runTask(directory, 'getStats'), runTask(directory, 'getStats')]);
+    assert.equal(version(), before);
+    assert.ok(!db.getCategories().some(cat => cat.name === 'Kod'));
+    assert.equal(db.getClipboardHistory({ search: 'arana' }).total, 1);
+  } finally {
+    probe?.close();
+    db.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});

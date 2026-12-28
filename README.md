@@ -8,14 +8,13 @@
 
   Store clipboard history locally, find past content instantly, paste it into the active window, and turn frequently used items into organized notes.
 
-  [![Version](https://img.shields.io/badge/version-1.0.5-6366f1?style=flat-square)](package.json)
+  [![Version](https://img.shields.io/badge/version-1.0.6-6366f1?style=flat-square)](package.json)
   [![Electron](https://img.shields.io/badge/Electron-43-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
   [![Platform](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square&logo=windows&logoColor=white)](#system-requirements)
-  [![Tests](https://img.shields.io/badge/tests-67%20passing-22c55e?style=flat-square)](#quality-assurance)
-  [![Security](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-22c55e?style=flat-square)](#security-and-privacy)
+  [![Windows CI](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml)
   [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
 
-  [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
+  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.6.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -41,9 +40,18 @@ The application is designed around three principles:
 - Detects duplicate entries and moves reused content to the top instead of creating unnecessary copies.
 - Provides paginated history, live search, match highlighting, content filters, and date grouping.
 - Keeps every card compact and opens full selectable content through the centered Space quick preview.
-- Supports pinned and favorite items; pinned entries are preserved when regular history is cleared.
+- Pin items to protect them from automatic cleanup. Mark frequently used items as favorites.
 - Stores copied images as local PNG files with preview support.
 - Allows text-based entries to be edited and converted into notes.
+
+### Delete clips or notes
+
+1. Search or filter the list to narrow the results.
+2. Click the trash button in the top bar. Choose individual cards or **Select All**.
+3. Review the count, then click **Delete Selected** and confirm. Press **Esc** to leave selection mode.
+
+> [!WARNING]
+> **Select All** includes matching results on every page, including pinned items. Confirming permanently deletes the selected records.
 
 ### Paste into the active window
 
@@ -55,7 +63,7 @@ The application is designed around three principles:
 
 ### Notes and categories
 
-- Create notes manually or from clipboard items.
+- Create notes manually or from clipboard items. New notes start in **General**, even when another category is open. Choose a different category in the editor before saving.
 - Edit, delete, pin, favorite, search, and reorder notes.
 - Organize notes using color-coded categories and icons.
 - Preview complete clipboard entries and notes in focused, selectable detail views.
@@ -65,7 +73,7 @@ The application is designed around three principles:
 
 - Dark, light, and system themes.
 - Turkish, English, Simplified Chinese, and Brazilian Portuguese interfaces.
-- Customizable global shortcut.
+- Separate customizable global shortcuts for Clipboard and Notes.
 - Optional launch at Windows startup.
 - Adjustable clipboard polling interval and history limit.
 - Installer and portable distribution modes.
@@ -82,7 +90,7 @@ ClipBoardPrime does not require an account, cloud service, telemetry endpoint, o
 |---|---|
 | Renderer isolation | Electron sandbox, context isolation, and disabled Node.js integration |
 | IPC boundary | Explicitly allowlisted preload API and validated main-process inputs |
-| Sensitive content | Automatic detection, masking, and AES-256-GCM encryption |
+| Sensitive content | Optional detection, masking, and AES-256-GCM encryption of detected sensitive text |
 | Encryption key | Protected using Electron `safeStorage`, backed by the operating-system account |
 | Portable backups | Password-protected `.cpbackup` files using AES-256-GCM and scrypt key derivation |
 | Database queries | Parameterized SQLite prepared statements |
@@ -90,7 +98,7 @@ ClipBoardPrime does not require an account, cloud service, telemetry endpoint, o
 | External links | Limited to `https:` and `mailto:` protocols |
 | Import safety | Backup structure validation, duplicate detection, and category ID remapping |
 
-Sensitive-content detection includes common payment-card formats, API tokens, JWTs, password assignments, PEM private keys, and checksum-validated Turkish identity numbers. Detection reduces accidental exposure but should not be treated as a replacement for a dedicated password manager.
+Ordinary clipboard entries, notes, and image files are stored locally without application-level encryption. Sensitive-content detection includes common payment-card formats, API tokens, JWTs, password assignments, PEM private keys, and checksum-validated Turkish identity numbers. Detection reduces accidental exposure but should not be treated as a replacement for a dedicated password manager.
 
 > [!IMPORTANT]
 > Backup passwords cannot be recovered. Store the password safely; losing it means the encrypted backup cannot be opened.
@@ -100,6 +108,8 @@ Sensitive-content detection includes common payment-card formats, API tokens, JW
 The importer remains compatible with earlier JSON exports. New exports use the encrypted `.cpbackup` format by default.
 
 ## Screenshots
+
+These views illustrate the layout. Toolbar controls vary by version.
 
 <div align="center">
   <table>
@@ -137,6 +147,9 @@ The importer remains compatible with earlier JSON exports. New exports use the e
 | Control | Action |
 |---|---|
 | `Ctrl + Shift + V` | Show or hide ClipBoardPrime; customizable in Settings |
+| `Ctrl + Shift + N` | Show or hide Notes |
+| `Ctrl + click` / `Shift + click` | Toggle a card or extend a selection |
+| `Ctrl + A` in selection mode | Select all results matching the current filters |
 | `Ctrl + 1` / `Ctrl + 2` | Switch directly to Clipboard / Notes |
 | `Ctrl + Shift + M` | Toggle between Clipboard and Notes |
 | `Ctrl + F` | Focus search in the active screen |
@@ -148,7 +161,7 @@ The importer remains compatible with earlier JSON exports. New exports use the e
 | `N` (Clipboard) | Save the focused clipboard item as a note |
 | `E` (Notes) | Edit the focused note |
 | Double-click | Paste a compatible clipboard item |
-| `Escape` | Close the active modal |
+| `Escape` | Close the active dialog or leave selection mode |
 
 ## Installation
 
@@ -158,6 +171,14 @@ Download the installer or portable executable from the project’s [GitHub Relea
 |---|---|
 | `ClipBoardPrime.Setup.Recommended.<version>.exe` | Recommended Windows installation with an optional install directory |
 | `ClipBoardPrime.Portable.<version>.exe` | Keeps application data in the adjacent `data` directory |
+
+The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.6.md#sha-256) before opening it.
+
+### Updates
+
+In version 1.0.6 and later, open **Settings → About** to check the latest stable GitHub release and see the last successful check. Daily checks are optional and off by default. While the app is running, they contact GitHub at most once every 24 hours and notify you once per new version. Manual checks are available at any time.
+
+GitHub receives a normal network request without your clipboard or note contents. Download and install updates manually. For older versions, start at [GitHub Releases](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest).
 
 ### System requirements
 
@@ -177,11 +198,11 @@ Download the installer or portable executable from the project’s [GitHub Relea
 ```bash
 git clone https://github.com/MaximusPrime/ClipBoardPrime.git
 cd ClipBoardPrime
-npm install
+npm ci
 npm run dev
 ```
 
-`npm install` automatically aligns native dependencies with the Electron version. If a native-module mismatch occurs after changing Electron versions, run:
+`npm ci` automatically aligns native dependencies with the Electron version. If a native-module mismatch occurs after changing Electron versions, run:
 
 ```bash
 npm run rebuild
@@ -229,13 +250,7 @@ npm audit
 npm run build
 ```
 
-The 60-test suite covers encrypted-backup round trips, password-policy enforcement, worker-based database tasks, randomized sensitive-data encryption, search and retention rules, import fidelity, safe data-location migration, IPC boundaries, localization completeness, language fallback and persistence, keyboard behavior, responsive UI contracts, and compact-workspace regressions. The Electron E2E runner additionally verifies onboarding, live theme previews, modal focus protection, shared window bounds, off-screen recovery, and renderer reload behavior.
-
-The complete dependency tree can be checked with:
-
-```bash
-npm audit
-```
+See [release verification](RELEASE_QA.md) for tested scenarios, package checks, and manual checks still outstanding.
 
 ## Data storage
 

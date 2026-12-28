@@ -9,7 +9,6 @@ const ClipboardPanel = (() => {
     list: document.getElementById('clipboard-list'),
     count: document.getElementById('clipboard-count'),
     filters: document.getElementById('clipboard-filters'),
-    clearBtn: document.getElementById('clear-history-btn'),
     search: document.getElementById('clipboard-search'),
     searchClear: document.getElementById('clipboard-search-clear'),
     advancedFilterBtn: document.getElementById('clipboard-advanced-filter-btn'),
@@ -23,7 +22,12 @@ const ClipboardPanel = (() => {
   };
 
   let historyItems = [];
-  const selection = createPanelSelection('clipboard', () => loadHistory(false));
+  let historyQuery = null;
+  const selection = createPanelSelection('clipboard', () => loadHistory(false), async () => {
+    const result = await window.api.getClipboardHistory({ ...historyQuery, idsOnly: true });
+    if (!result?.success) throw new Error(result?.error);
+    return result.data.ids;
+  });
   let activeFilter = 'all';
   let searchQuery = '';
   let currentPage = 1;
@@ -158,14 +162,8 @@ const ClipboardPanel = (() => {
       const { scrollTop, scrollHeight, clientHeight } = elements.list;
       // Alt sınıra 50px kala yeni verileri çek
       if (scrollHeight - scrollTop - clientHeight < 50) {
-        currentPage++;
         loadHistory(true);
       }
-    });
-
-    // Temizle Butonu
-    elements.clearBtn.addEventListener('click', () => {
-      handleClearHistory();
     });
 
     // Arama Girişi
@@ -293,6 +291,7 @@ const ClipboardPanel = (() => {
     if (!append) {
       currentPage = 1;
       hasMore = true;
+      if (!keepScroll) selection.resetPages();
       // Yükleniyor durumunda skeleton göster (keepScroll aktifken gösterme ki titreme olmasın)
       if (!keepScroll) {
         showSkeleton();
@@ -302,7 +301,7 @@ const ClipboardPanel = (() => {
 
     try {
       const params = {
-        page: currentPage,
+        page: append ? currentPage + 1 : 1,
         limit: limit,
         search: searchQuery,
       };
@@ -328,7 +327,9 @@ const ClipboardPanel = (() => {
       if (response && response.success) {
         const { items, total } = response.data;
         
-        hasMore = items.length === limit;
+        currentPage = params.page;
+        historyQuery = params;
+        hasMore = currentPage * limit < total;
         
         const previousLength = historyItems.length;
         if (append) {
@@ -338,8 +339,8 @@ const ClipboardPanel = (() => {
           historyItems = items;
         }
 
-        renderHistory(append, keepScroll, savedScrollTop, previousLength);
         updateCounters(total);
+        renderHistory(append, keepScroll, savedScrollTop, previousLength);
       } else {
         console.error('Pano geçmişi yüklenemedi:', response?.error);
         Utils.showToast(window.i18n ? window.i18n.t('toast.historyLoadFailed') : 'Pano geçmişi yüklenemedi', 'error');
@@ -375,6 +376,7 @@ const ClipboardPanel = (() => {
     if (typeof total === 'number' && Number.isFinite(total)) {
       totalCount = Math.max(0, total);
     }
+    selection.setTotal(totalCount);
     elements.count.textContent = totalCount;
 
     // app.js'teki global durum güncellemesini tetikle
@@ -1733,114 +1735,13 @@ const ClipboardPanel = (() => {
   /**
    * Main process'ten yeni bir veri geldiğinde listeye ekler
    */
-  function handleNewItem(item) {
-    // Same image (or same text) already at top — skip rebuild
-    if (historyItems.length > 0) {
-      const top = historyItems[0];
-      if (top.id === item.id) return;
-      if (
-        top.content_type === item.content_type
-        && top.content_type === 'image'
-        && top.content_hash
-        && top.content_hash === item.content_hash
-      ) {
-        return;
-      }
-      if (top.content === item.content && top.content_type === item.content_type) {
-        return;
-      }
-    }
-
-    // Filtre kontrolü
-    let matchesFilter = true;
-    if (activeFilter !== 'all') {
-      if (activeFilter === 'pinned' && !item.is_pinned) matchesFilter = false;
-      else if (activeFilter === 'favorites' && !item.is_favorite) matchesFilter = false;
-      else if (activeFilter !== item.content_type) matchesFilter = false;
-    }
-
-    // Arama filtre kontrolü
-    if (searchQuery && !item.content.toLowerCase().includes(searchQuery.toLowerCase())) {
-      matchesFilter = false;
-    }
-
-    // Eğer filtreyle eşleşiyorsa listeyi güncelle
-    if (matchesFilter) {
-      // Önce varsa eski eşleşmesini kaldır (yinelenen olmasın)
-      const existingIdx = historyItems.findIndex(x => x.id === item.id || (x.content === item.content && x.content_type === item.content_type));
-      if (existingIdx !== -1) {
-        historyItems.splice(existingIdx, 1);
-      }
-
-      // En başa ekle
-      historyItems.unshift(item);
-
-      // Kronolojik olarak sırala
-      historyItems.sort((a, b) => {
-        // created_at karşılaştırması: ISO formatındaki tarihleri alfabetik (tersine) kıyaslar.
-        if (a.created_at < b.created_at) return 1;
-        if (a.created_at > b.created_at) return -1;
-        return b.id - a.id;
-      });
-
-      // Limit kontrolü
-      if (historyItems.length > limit) {
-        historyItems = historyItems.slice(0, limit);
-      }
-
-      // Listeyi hızlıca ve yanıp sönme (flicker) olmadan renderHistory ile yeniden çiz.
-      // replaceChildren kullandığımız için hem date header'lar güncellenir hem de titreme olmaz.
-      renderHistory(false, true, elements.list.scrollTop);
-
-      // Yeni eklenen/kopyalanan öğeyi bul ve kopyalama efektini uygula (scroll konumu değiştirilmeden)
-      const newEl = elements.list.querySelector(`.clip-item[data-id="${item.id}"]`);
-      if (newEl) {
-        Utils.copyFlashAnimation(newEl);
-      }
-
-      // Sayaçları güncelle
-      updateCounters(historyItems.length);
-    } else {
-      // Eşleşmiyorsa listeyi yenileyip titretmek yerine sadece global durum sayaçlarını güncelliyoruz.
-      if (window.App && typeof window.App.updateStatusBar === 'function') {
-        window.App.updateStatusBar();
-      }
-    }
+  async function handleNewItem(item) {
+    // Use the same filters, masking, pagination and count as a normal refresh.
+    await loadHistory(false, true);
+    const card = elements.list.querySelector('.clip-item[data-id="' + item.id + '"]');
+    if (card) Utils.copyFlashAnimation(card);
   }
 
-  /**
-   * Pano geçmişini temizler
-   */
-  async function handleClearHistory() {
-    // app.js'teki global confirm modalını kullan veya yerel oluştur
-    const confirmed = await window.App.confirm(
-      window.i18n ? window.i18n.t('confirm.clearHistoryTitle') : 'Geçmişi Temizle',
-      window.i18n ? window.i18n.t('confirm.clearHistoryMsg') : 'Sabitlenmemiş tüm pano geçmişini silmek istediğinize emin misiniz? Sabitlenmiş öğeler korunacaktır.',
-      Utils.Icons.trash
-    );
-
-    if (!confirmed) return;
-
-    try {
-      const response = await window.api.clearClipboardHistory();
-      if (response && response.success) {
-        Utils.showToast(
-          window.i18n ? window.i18n.t('toast.historyCleared', { count: response.data.deleted }) : `${response.data.deleted} öğe temizlendi.`,
-          'success'
-        );
-        loadHistory(false);
-        // Yetim görselleri asenkron temizle
-        window.api.cleanupOrphanImages().catch(err => console.error(err));
-      } else {
-        Utils.showToast((window.i18n ? window.i18n.t('toast.historyClearFailed') : 'Temizlenemedi') + ': ' + response?.error, 'error');
-      }
-    } catch (err) {
-      console.error('Pano temizleme hatası:', err);
-    }
-  }
-  /**
-   * Pano öğesi DOM kartını tam yenileme yapmadan günceller (Yanıp sönmeyi/flicker engeller)
-   */
   function updateItemDOM(el, updatedItem) {
     // 1. Pinned sınıfını güncelle
     if (updatedItem.is_pinned) {

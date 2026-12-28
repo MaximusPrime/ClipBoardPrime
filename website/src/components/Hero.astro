@@ -1,68 +1,83 @@
 ---
+import { version } from '../../package.json';
+const release = 'https://github.com/MaximusPrime/ClipBoardPrime/releases/';
+const clips = [
+  ['T', 'Text', 'Send the revised proposal by Friday', 'Just now'],
+  ['↗', 'URL', 'https://github.com/MaximusPrime/ClipBoardPrime', '2 min'],
+  ['{}', 'Code', 'const theme = preferences.theme ?? "system";', '8 min'],
+  ['@', 'Email', 'hello@example.com', '14 min'],
+];
+const notes = [
+  ['✧', 'General', 'Ideas for the next team workshop', 'Today'],
+  ['✓', 'Work', 'Send the revised proposal by Friday', 'Today'],
+  ['{}', 'Code', 'Build the Windows installer with npm run build', 'Yesterday'],
+  ['☆', 'Personal', 'Weekend reading list', 'Monday'],
+];
 ---
-
-<section class="relative overflow-hidden pt-12 pb-20 sm:pt-16 sm:pb-24">
-  <div class="absolute top-1/4 left-1/2 -z-10 h-96 w-96 -translate-x-1/2 rounded-full bg-sky-500/15 blur-3xl" aria-hidden="true"></div>
-
-  <div class="mx-auto max-w-5xl px-4 text-center sm:px-6">
-    <div class="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-4 py-1.5 text-xs font-semibold text-sky-300 shadow-[0_0_15px_rgba(14,165,233,0.15)]">
-      <span class="h-2 w-2 rounded-full bg-sky-400 animate-pulse"></span>
-      v1.0.5 • Multi-select and note shortcuts
-    </div>
-
-    <h1 class="mt-6 font-extrabold text-4xl tracking-tight text-white sm:text-6xl uppercase">
-      ClipBoard<span class="blue-text">Prime</span>
-    </h1>
-
-    <p class="mt-4 text-lg font-medium text-slate-300 sm:text-2xl max-w-3xl mx-auto">
-      Fast, Private, Keyboard-Driven Clipboard Manager for Windows
-    </p>
-
-    <p class="mt-4 max-w-2xl mx-auto text-base text-slate-400 leading-relaxed">
-      Store clipboard history locally, paste only after the target window is verified, keep the workspace exactly where you left it, and turn useful clips into organized notes.
-    </p>
-
-    <!-- CTAs -->
-    <div class="mt-8 flex flex-wrap justify-center gap-4">
-      <a
-        href="https://github.com/MaximusPrime/ClipBoardPrime/releases/download/v1.0.5/ClipBoardPrime.Setup.Recommended.1.0.5.exe"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-[0_0_30px_rgba(14,165,233,0.35)] transition hover:brightness-110 hover:scale-[1.02] active:scale-[0.98]"
-      >
-        <svg class="h-5 w-5 fill-current" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-        Windows Setup
+<section class="intro">
+  <div class="hero-copy">
+    <a class="release-chip" href={release + 'tag/v' + version}><i></i> v{version} &nbsp; · &nbsp; What’s new <span>↗</span></a>
+    <h1>Find it again.<br/><em>Paste it faster.</em></h1>
+    <p>Search your clipboard history, paste into the app you were using, and keep important clips as notes. All stored locally on Windows.</p>
+    <div class="downloads">
+      <a class="primary-link" href={release + 'download/v' + version + '/ClipBoardPrime.Setup.Recommended.' + version + '.exe'}>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 17 17" fill="currentColor"><path d="M0 0h8v8H0zm9 0h8v8H9zM0 9h8v8H0zm9 0h8v8H9z"/></svg>Download for Windows
       </a>
-      <a
-        href="https://github.com/MaximusPrime/ClipBoardPrime/releases"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/10 hover:border-sky-500/30 hover:scale-[1.02] active:scale-[0.98]"
-      >
-        📦 Portable Edition
-      </a>
+      <a class="more" href="#installation">Portable edition ↓</a>
     </div>
-
-    <p class="mt-3 text-xs text-slate-500 font-medium">A Maximus Prime Software Product</p>
-
-    <!-- Refined Compact Window Mockup -->
-    <div class="mt-10 relative mx-auto max-w-xl rounded-2xl border border-white/15 bg-slate-900/90 p-2 shadow-[0_25px_60px_-15px_rgba(14,165,233,0.25)] backdrop-blur-2xl transition duration-500 hover:border-sky-500/40">
-      <div class="flex items-center justify-between px-3 py-2 border-b border-white/10">
-        <div class="flex items-center gap-2">
-          <span class="h-3 w-3 rounded-full bg-red-500/80"></span>
-          <span class="h-3 w-3 rounded-full bg-yellow-500/80"></span>
-          <span class="h-3 w-3 rounded-full bg-green-500/80"></span>
+    <small>Windows 10 &amp; 11 · x64 &nbsp; / &nbsp; Free and open source</small>
+  </div>
+  <div class="demo-stage">
+    <div class="demo" aria-label="Interactive sample workspace">
+      <div class="demo-top">
+        <img src="/ClipBoardPrime/images/logo.png" width="26" height="26" alt="" />
+        <div class="demo-tabs">
+          <button type="button" aria-pressed="true" data-view="clips">Clipboard</button>
+          <button type="button" aria-pressed="false" data-view="notes">Notes</button>
         </div>
-        <span class="text-[11px] font-mono font-medium text-slate-400 tracking-wider">ClipBoardPrime • Compact View</span>
-        <div class="w-12"></div>
+        <span class="demo-status" title="Sample data">DEMO</span>
       </div>
-      <div class="overflow-hidden rounded-b-xl bg-slate-950 flex items-center justify-center p-1">
-        <img
-          src="/ClipBoardPrime/images/screenshots/history-compact.png"
-          alt="ClipBoardPrime Compact History"
-          class="max-h-[480px] w-auto object-contain rounded-b-lg shadow-inner"
-        />
+      <label class="demo-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" autocomplete="off" placeholder="Search sample clips" aria-label="Search sample items" />
+      </label>
+      <div class="demo-body">
+        {[clips, notes].map((items, index) => (
+          <ul data-list={index ? 'notes' : 'clips'} hidden={index === 1}>
+            {items.map(([icon, type, content, time]) => (
+              <li>
+                <span class="kind" aria-hidden="true">{icon}</span>
+                <div><strong title={content}>{content}</strong><small>{type} · {time}</small></div>
+              </li>
+            ))}
+          </ul>
+        ))}
+        <p class="no-results" hidden>No matches. Try another search.</p>
       </div>
+      <div class="demo-base"><span aria-live="polite">4 items</span> <span>Sample data only</span></div>
     </div>
   </div>
 </section>
+<script>
+  const demo = document.querySelector<HTMLElement>('.demo')!;
+  const input = demo.querySelector('input')!;
+  const tabs = demo.querySelectorAll<HTMLButtonElement>('[data-view]');
+  function filterDemo() {
+    const rows = demo.querySelectorAll<HTMLElement>('ul:not([hidden]) li');
+    let count = 0;
+    for (const row of rows) {
+      row.hidden = !row.textContent?.toLowerCase().includes(input.value.toLowerCase().trim());
+      if (!row.hidden) count++;
+    }
+    demo.querySelector<HTMLElement>('.no-results')!.hidden = count > 0;
+    demo.querySelector('.demo-base span')!.textContent = count + (count === 1 ? ' item' : ' items');
+  }
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(button => button.setAttribute('aria-pressed', String(tab === button)));
+    demo.querySelectorAll<HTMLElement>('ul').forEach(list => list.hidden = list.dataset.list !== tab.dataset.view);
+    input.value = '';
+    input.placeholder = 'Search sample ' + tab.dataset.view;
+    filterDemo();
+  }));
+  input.addEventListener('input', filterDemo);
+</script>

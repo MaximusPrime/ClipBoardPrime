@@ -50,6 +50,7 @@ const ALLOWED_INVOKE_CHANNELS = [
   'paste-to-active-window',
   'reorder-notes',
   'reorder-categories',
+  'update-status', 'check-updates', 'set-daily-updates',
   'open-external',
   'get-app-info',
   'reveal-sensitive-content',
@@ -71,7 +72,7 @@ const ALLOWED_ON_CHANNELS = [
   'window-visibility-changed',
   'clipboard-context-action',
   'workspace-mode-changed',
-  'history-cleaned',
+  'history-cleaned', 'update-status',
 ];
 
 /**
@@ -168,6 +169,10 @@ contextBridge.exposeInMainWorld('api', {
   onHistoryCleaned: (callback) => safeOn('history-cleaned', callback),
 
   // ── Utilities ──────────────────────────────────────────────
+  getUpdateStatus: () => safeInvoke('update-status'),
+  checkUpdates: () => safeInvoke('check-updates'),
+  setDailyUpdates: enabled => safeInvoke('set-daily-updates', enabled),
+  onUpdateStatus: callback => safeOn('update-status', callback),
   openExternal: (url) => safeInvoke('open-external', url),
   
   // Modal açık/kapalı durumunu main process'e bildir (blur→tray koruması için)

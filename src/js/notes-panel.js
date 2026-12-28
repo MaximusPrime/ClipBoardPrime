@@ -56,6 +56,7 @@ const NotesPanel = (() => {
   const selection = createPanelSelection('notes', loadNotes);
   let notesList = [];
   let categoriesList = [];
+  let notesRequest = 0;
   let activeCategoryFilter = '';
   let searchQuery = '';
   let selectedColor = 'charcoal';
@@ -197,7 +198,8 @@ const NotesPanel = (() => {
   }
 
   function getDefaultCategoryId() {
-    return categoriesList.length > 0 ? categoriesList[0].id : null;
+    return categoriesList.find(cat => cat.name.trim().toLowerCase() === 'genel')?.id
+      ?? categoriesList[0]?.id ?? null;
   }
 
   /**
@@ -500,6 +502,7 @@ const NotesPanel = (() => {
    * Notları SQLite'tan yükler
    */
   async function loadNotes() {
+    const request = ++notesRequest;
     try {
       const params = {
         search: searchQuery,
@@ -516,6 +519,7 @@ const NotesPanel = (() => {
       }
 
       const response = await window.api.getNotes(params);
+      if (request !== notesRequest) return;
       if (response && response.success) {
         notesList = response.data;
         closeNoteMenu();
@@ -1468,12 +1472,7 @@ const NotesPanel = (() => {
       elements.editId.value = '';
       elements.editTitle.value = '';
       elements.editContent.value = '';
-      // Aktif kategori filtresi (sayısal) veya varsayılan kategori
-      if (activeCategoryFilter && /^\d+$/.test(activeCategoryFilter)) {
-        setEditCategoryValue(activeCategoryFilter);
-      } else {
-        setEditCategoryValue(getDefaultCategoryId());
-      }
+      setEditCategoryValue(getDefaultCategoryId());
       selectedColor = 'charcoal';
     }
 

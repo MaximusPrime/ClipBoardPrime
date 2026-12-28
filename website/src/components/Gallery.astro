@@ -1,10 +1,10 @@
 ---
 const shots = [
   { src: '/ClipBoardPrime/images/screenshots/history-compact.png', title: 'Compact Clipboard History', desc: 'Instant search, filters, space-bar preview, and active window paste' },
-  { src: '/ClipBoardPrime/images/screenshots/notes-workspace.png', title: 'Organized Notes Workspace', desc: 'Color-coded categories, pin & favorite notes, rich content editing' },
+  { src: '/ClipBoardPrime/images/screenshots/notes-workspace.png', title: 'Organized Notes Workspace', desc: 'Color-coded categories, pin & favorite notes, text editing' },
   { src: '/ClipBoardPrime/images/screenshots/welcome-guided.png', title: 'Guided First-Run Onboarding', desc: 'Quick introduction to shortcuts, features, and local privacy' },
   { src: '/ClipBoardPrime/images/screenshots/live-preferences.png', title: 'Live Theme & Language Personalization', desc: 'Dark, Light, System themes + TR, EN, ZH, PT-BR interface languages' },
-  { src: '/ClipBoardPrime/images/screenshots/settings-general.png', title: 'Application & Storage Settings', desc: 'Custom global hotkey, database polling interval, and local history limits' },
+  { src: '/ClipBoardPrime/images/screenshots/settings-general.png', title: 'Application & Storage Settings', desc: 'Custom global hotkey, clipboard polling interval, and local history limits' },
 ];
 ---
 
@@ -13,7 +13,7 @@ const shots = [
     <div class="text-center">
       <p class="text-xs font-bold uppercase tracking-widest text-sky-400">Interface</p>
       <h2 class="mt-2 font-bold text-3xl text-white sm:text-4xl">Application Screenshots</h2>
-      <p class="mt-2 text-sm text-slate-400">Click any image to view in full-screen detail</p>
+      <p class="mt-2 text-sm text-slate-400">Open a screenshot to zoom in. Toolbar controls may vary by version.</p>
     </div>
 
     <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -43,76 +43,29 @@ const shots = [
     </div>
   </div>
 
-  <!-- Lightbox Modal -->
-  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md transition duration-300">
-    <div class="relative max-w-5xl w-full max-h-[90vh] flex flex-col items-center">
-      <button
-        type="button"
-        data-lightbox-close
-        class="absolute -top-12 right-0 text-slate-400 hover:text-white transition p-2 text-sm font-semibold flex items-center gap-1 bg-white/10 rounded-lg px-3"
-      >
-        ✕ Close (Esc)
-      </button>
-      <div class="w-full overflow-hidden rounded-2xl border border-white/20 bg-slate-900 shadow-2xl p-3">
-        <div class="w-full flex items-center justify-center bg-slate-950 rounded-xl p-2">
-          <img id="lightbox-img" src="" alt="" class="max-h-[72vh] max-w-full object-contain rounded-lg shadow-lg" />
-        </div>
-        <div class="p-4 text-center">
-          <h3 id="lightbox-title" class="font-bold text-lg text-white"></h3>
-          <p id="lightbox-desc" class="text-xs text-slate-400 mt-1 max-w-2xl mx-auto"></p>
-        </div>
-      </div>
-    </div>
-  </div>
+  <dialog id="lightbox" class="m-auto max-w-[94vw] max-h-[94vh] rounded-2xl border border-white/20 bg-slate-900 p-4 text-slate-100 backdrop:bg-black/85" aria-labelledby="lightbox-title">
+    <form method="dialog" class="flex justify-between items-center mb-3 gap-4">
+      <h3 id="lightbox-title" class="font-semibold"></h3>
+      <button type="submit" class="rounded-lg bg-white/10 px-3 py-2 cursor-pointer text-sm">Close ×</button>
+    </form>
+    <img id="lightbox-img" alt="" class="max-h-[68vh] max-w-full mx-auto object-contain rounded-lg" />
+    <p id="lightbox-desc" class="text-sm text-slate-300 mt-3 text-center"></p>
+  </dialog>
 </section>
 
-<script is:inline>
-  function openLightbox(src, title, desc) {
-    const el = document.getElementById('lightbox');
-    const img = document.getElementById('lightbox-img');
-    const titleEl = document.getElementById('lightbox-title');
-    const descEl = document.getElementById('lightbox-desc');
-
-    if (el && img && titleEl && descEl) {
-      img.src = src;
-      titleEl.textContent = title;
-      descEl.textContent = desc;
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-      document.body.style.overflow = 'hidden';
-    }
-  }
-
-  function closeLightbox() {
-    const el = document.getElementById('lightbox');
-    if (el) {
-      el.classList.remove('flex');
-      el.classList.add('hidden');
-      document.body.style.overflow = '';
-    }
-  }
-
-  document.querySelectorAll('[data-lightbox-trigger]').forEach((trigger) => {
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#lightbox')!;
+  document.querySelectorAll<HTMLButtonElement>('[data-lightbox-trigger]').forEach(trigger => {
     trigger.addEventListener('click', () => {
-      openLightbox(
-        trigger.dataset.lightboxSrc || '',
-        trigger.dataset.lightboxTitle || '',
-        trigger.dataset.lightboxDesc || ''
-      );
+      const img = dialog.querySelector('img')!;
+      img.src = trigger.dataset.lightboxSrc!;
+      img.alt = trigger.dataset.lightboxTitle!;
+      dialog.querySelector('h3')!.textContent = img.alt;
+      dialog.querySelector('p')!.textContent = trigger.dataset.lightboxDesc!;
+      dialog.showModal();
     });
   });
-
-  document.querySelector('[data-lightbox-close]')?.addEventListener('click', closeLightbox);
-
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-      closeLightbox();
-    }
-  });
-
-  document.getElementById('lightbox')?.addEventListener('click', function(e) {
-    if (e.target === this) {
-      closeLightbox();
-    }
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
   });
 </script>
