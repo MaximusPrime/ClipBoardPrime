@@ -7,6 +7,7 @@ ClipBoardPrime 1.0.8 improves clipboard capture on Windows, keeps copied lists r
 - **Drag notes in All** to set an order independent of category order. The order is saved and included in backups.
 - **Windows clipboard monitoring** responds to change notifications and skips repeated reads of unchanged content. Copying the same text again after deleting it can now add it back to history.
 - The selection controls use softer theme colors, and the update card is centered in **Settings → About**.
+- The studio links in **About** now open [Maximus Prime Software](https://maximusprimesoftware.github.io/).
 
 ### Update or download for Windows 10 and 11 · x64
 
@@ -22,8 +23,8 @@ For v1.0.6 or earlier, back up your data and exit from the system tray before up
 Both Windows packages are unsigned. Windows SmartScreen may display a warning.
 
 ```text
-71A61F2F94972B962529BEA2EE16A0724EF821BB9A0CE7201B4E9B8E197F09CE  ClipBoardPrime.Portable.1.0.8.exe
-30AB50DDBD20A83F5E39831776560F67A000F97C4CF13DF74E4E485E5C33BD00  ClipBoardPrime.Setup.Recommended.1.0.8.exe
+1F3A4FB709C3CA7166E79FAF458D8DD96ACC5B41B46F9331E7B5F94A61ABEEC6  ClipBoardPrime.Portable.1.0.8.exe
+BC2839013D082D1099CBE7C764A6B267BACA136C14147ABF84495C43ACA6029A  ClipBoardPrime.Setup.Recommended.1.0.8.exe
 ```
 
 [All changes since v1.0.7](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.7...v1.0.8)
