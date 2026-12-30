@@ -515,7 +515,7 @@ const SettingsPanel = (() => {
               : `Sürüm ${appInfo.version}`;
             if (authorEl) authorEl.textContent = `${appInfo.author}`;
             const studioLinkEl = document.getElementById('about-studio-link');
-            if (studioLinkEl) studioLinkEl.dataset.url = 'https://maximusprimesoftware.pages.dev/';
+            if (studioLinkEl) studioLinkEl.dataset.url = 'https://maximusprimesoftware.github.io/';
             if (sourceLinkEl) sourceLinkEl.dataset.url = 'https://github.com/MaximusPrime/ClipBoardPrime';
 
             // Taşınabilir (Portable) Sürüm

@@ -288,8 +288,8 @@ ClipBoardPrime is licensed under the [GNU General Public License v3.0](LICENSE).
 |---|---|
 | **Developer** | Maximus Prime |
 | **Studio** | Maximus Prime Software |
-| **Website** | [maximusprimesoftware.pages.dev](https://maximusprimesoftware.pages.dev/) |
-| **Product page** | [ClipBoardPrime](https://maximusprimesoftware.pages.dev/projects/clipboardprime/) |
+| **Website** | [maximusprimesoftware.github.io](https://maximusprimesoftware.github.io/) |
+| **Product page** | [ClipBoardPrime](https://maximusprimesoftware.github.io/projects/clipboardprime/) |
 | **Studio email** | [maximusprimesoftware@gmail.com](mailto:maximusprimesoftware@gmail.com) |
 | **GitHub** | [@MaximusPrime](https://github.com/MaximusPrime) |
 | **Repository** | [MaximusPrime/ClipBoardPrime](https://github.com/MaximusPrime/ClipBoardPrime) |
@@ -298,13 +298,13 @@ ClipBoardPrime is licensed under the [GNU General Public License v3.0](LICENSE).
 
 <div align="center">
   <h3>Maximus Prime Software</h3>
-  <a href="https://maximusprimesoftware.pages.dev/">
+  <a href="https://maximusprimesoftware.github.io/">
     <img src="assets/maximus-prime-software.png" alt="Maximus Prime Software brand logo" width="240">
   </a>
   <p>
     <strong>Designed and developed by Maximus Prime Software.</strong><br>
     <sub>Private by design. Built for productive Windows workflows.</sub><br>
-    <a href="https://maximusprimesoftware.pages.dev/">maximusprimesoftware.pages.dev</a> ·
+    <a href="https://maximusprimesoftware.github.io/">maximusprimesoftware.github.io</a> ·
     <a href="https://github.com/MaximusPrime">@MaximusPrime</a>
   </p>
 </div>

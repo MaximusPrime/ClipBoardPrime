@@ -128,6 +128,6 @@ Değişikliklerinizi tamamladıktan sonra ana depoya bir Pull Request (PR) gönd
 Sorularınız veya işbirliği önerileriniz için aşağıdaki kanallardan bize ulaşabilirsiniz:
 
 *   **Proje Yöneticisi**: Maximus Prime ([MaximusPrime](https://github.com/MaximusPrime))
-*   **Stüdyo**: [Maximus Prime Software](https://maximusprimesoftware.pages.dev/)
+*   **Stüdyo**: [Maximus Prime Software](https://maximusprimesoftware.github.io/)
 *   **Stüdyo e-posta**: [maximusprimesoftware@gmail.com](mailto:maximusprimesoftware@gmail.com)
 *   **Depo**: [github.com/MaximusPrime/ClipBoardPrime](https://github.com/MaximusPrime/ClipBoardPrime)

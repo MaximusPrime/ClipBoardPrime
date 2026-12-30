@@ -32,10 +32,10 @@
     {
       "name": "Maximus Prime Software",
       "email": "maximusprimesoftware@gmail.com",
-      "url": "https://maximusprimesoftware.pages.dev/"
+      "url": "https://maximusprimesoftware.github.io/"
     }
   ],
-  "homepage": "https://maximusprimesoftware.pages.dev/projects/clipboardprime/",
+  "homepage": "https://maximusprimesoftware.github.io/projects/clipboardprime/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MaximusPrime/ClipBoardPrime.git"
