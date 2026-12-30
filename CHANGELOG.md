@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.8](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.7...v1.0.8) - 2026-12-31
+
+### Changed
+
+- **Delete All** works in Clipboard and Notes without first selecting every item. The confirmation shows the number of matching items across all pages. Pinned items in the current view are included.
+- **Save as Note** preserves list numbering, bullets, paragraph breaks, table columns and code indentation when the source provides structured HTML.
+- **Drag notes in All** to set an order independent of category order. The order is saved and included in backups.
+- **Windows clipboard monitoring** responds to change notifications and skips repeated reads of unchanged content. Copying the same text again after deleting it can now add it back to history.
+- The selection controls use softer theme colors, and the update card is centered in **Settings → About**.
+
 ## [1.0.7](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.6...v1.0.7) - 2026-12-28
 
 ### Added

@@ -73,10 +73,11 @@
             <span id="clipboard-selected-count" aria-live="polite">0 öğe seçildi</span>
           </div>
           <div class="selection-actions">
-            <button class="btn btn-danger compact-btn" id="clipboard-delete-selected-btn" type="button" disabled>
+            <button class="btn btn-default compact-btn" id="clipboard-delete-selected-btn" type="button" disabled>
               <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
               <span data-i18n="btn.deleteSelected">Seçilenleri Sil</span>
             </button>
+            <button class="btn btn-default compact-btn" id="clipboard-delete-all-btn" type="button" data-i18n="btn.deleteAll" disabled>Tümünü Sil</button>
             <button class="btn btn-ghost compact-btn" id="clipboard-cancel-selection-btn" type="button" data-i18n="btn.close">Kapat</button>
           </div>
         </div>
@@ -171,10 +172,11 @@
             <span id="notes-selected-count" aria-live="polite">0 öğe seçildi</span>
           </div>
           <div class="selection-actions">
-            <button class="btn btn-danger compact-btn" id="notes-delete-selected-btn" type="button" disabled>
+            <button class="btn btn-default compact-btn" id="notes-delete-selected-btn" type="button" disabled>
               <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
               <span data-i18n="btn.deleteSelected">Seçilenleri Sil</span>
             </button>
+            <button class="btn btn-default compact-btn" id="notes-delete-all-btn" type="button" data-i18n="btn.deleteAll" disabled>Tümünü Sil</button>
             <button class="btn btn-ghost compact-btn" id="notes-cancel-selection-btn" type="button" data-i18n="btn.close">Kapat</button>
           </div>
         </div>
@@ -694,7 +696,7 @@
                 <img src="../assets/maximus-prime-software.png" alt="Maximus Prime Software Logo" class="about-logo-img">
               </div>
               <h3 class="about-app-title" id="about-app-title">ClipBoardPrime</h3>
-              <p class="about-app-version" id="about-app-version">Sürüm 1.0.7</p>
+              <p class="about-app-version" id="about-app-version">Sürüm 1.0.8</p>
               
               <div class="update-card">
                 <strong id="update-status" role="status"></strong>
@@ -1081,6 +1083,7 @@
   </dialog>
 
   <!-- Scripts -->
+  <script src="../lib/content-utils.js"></script>
   <script src="./js/utils.js"></script>
   <script src="./js/selection.js"></script>
   <script src="./js/clipboard-panel.js"></script>

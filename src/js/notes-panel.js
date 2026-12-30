@@ -717,12 +717,13 @@ const NotesPanel = (() => {
       return;
     }
 
+    const manualOrder = notesList.some(note => activeCategoryFilter ? note.sort_order : note.all_sort_order);
     let lastGroup = null;
     const fragment = document.createDocumentFragment();
 
     notesList.forEach((note) => {
-      // Arama yoksa tarihsel gruplama yap
-      if (!searchQuery) {
+      // Elle sıralanan notlarda tarih başlıkları tekrarlanabilir.
+      if (!searchQuery && !manualOrder) {
         const dateStr = note.updated_at || note.created_at;
         const group = Utils.getDateGroup(dateStr);
         if (group !== lastGroup) {
@@ -853,9 +854,9 @@ const NotesPanel = (() => {
   }
 
   async function handleNoteReorder(draggedId, targetId) {
-    if (searchQuery || activeCategoryFilter === '') {
+    if (searchQuery) {
       Utils.showToast(
-        window.i18n ? window.i18n.t('toast.reorderFailed') : 'Arama veya genel görünüm etkinken sıralama değiştirilemez',
+        window.i18n ? window.i18n.t('toast.reorderFailed') : 'Arama etkinken sıralama değiştirilemez',
         'warning'
       );
       return;
@@ -866,17 +867,18 @@ const NotesPanel = (() => {
 
     if (draggedIndex !== -1 && targetIndex !== -1) {
       // Yeniden sırala
-      const [draggedNote] = notesList.splice(draggedIndex, 1);
-      notesList.splice(targetIndex, 0, draggedNote);
+      const reordered = notesList.slice();
+      const [draggedNote] = reordered.splice(draggedIndex, 1);
+      reordered.splice(targetIndex, 0, draggedNote);
 
       // Yeni sort_order değerlerini ata
-      const orderedIds = notesList.map((n, idx) => ({
+      const orderedIds = reordered.map((n, idx) => ({
         id: n.id,
         sort_order: idx + 1
       }));
 
       try {
-        const response = await window.api.reorderNotes(orderedIds);
+        const response = await window.api.reorderNotes(orderedIds, activeCategoryFilter === '');
         if (response && response.success) {
           await loadNotes();
         } else {
@@ -897,7 +899,7 @@ const NotesPanel = (() => {
     if (isAccordionOpen) {
       el.setAttribute('draggable', 'false');
     } else {
-      const isDraggable = (!searchQuery && activeCategoryFilter !== '') ? 'true' : 'false';
+      const isDraggable = !searchQuery ? 'true' : 'false';
       el.setAttribute('draggable', isDraggable);
     }
   }
@@ -1078,6 +1080,7 @@ const NotesPanel = (() => {
     });
 
     el.addEventListener('dragend', () => {
+      draggedNoteId = null;
       el.classList.remove('dragging');
       elements.list.classList.remove('notes-list-dragging');
       document.querySelectorAll('.note-item.drag-over').forEach(item => {

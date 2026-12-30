@@ -10,6 +10,8 @@ module.exports = async function exerciseSelection(panel, github, general) {
   };
   byId('onboarding-modal').classList.remove('active');
   const notes = panel === 'notes';
+  const formatted = window.ContentUtils.htmlToPlainText('<ol><li>One</li><li>Two</li></ol>');
+  check(formatted === '1. One\n2. Two', 'structured preview');
   if (notes) await window.NotesPanel.loadNotes();
   else await window.ClipboardPanel.loadHistory();
   check(!byId('clear-history-btn') && get('select-btn').classList.contains('danger'), 'trash action');
@@ -59,14 +61,36 @@ module.exports = async function exerciseSelection(panel, github, general) {
     await new Promise(resolve => setTimeout(resolve, 20));
   }
   check(rows().length === 2 && !get('list').querySelector('.is-selected'), 'stale selection');
+  check(!get('delete-all-btn').disabled, 'delete all unavailable');
+  get('delete-all-btn').click();
+  for (let i = 0; i < 100 && !byId('confirm-dialog').classList.contains('active'); i++) {
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  check(byId('confirm-dialog').textContent.includes('2'), 'delete all count');
+  byId('confirm-cancel-btn').click();
+  await Promise.resolve();
+  check(rows().length === 2 && !get('select-all-checkbox').checked, 'cancel delete all');
   get('cancel-selection-btn').click();
   if (notes) {
+    const [source, target] = rows();
+    check(source.draggable, 'All view drag disabled');
+    const dataTransfer = new DataTransfer();
+    source.dispatchEvent(new DragEvent('dragstart', { dataTransfer }));
+    target.dispatchEvent(new DragEvent('drop', { dataTransfer }));
+    source.dispatchEvent(new DragEvent('dragend', { dataTransfer }));
+    for (let i = 0; i < 100 && rows()[0] === source; i++) await new Promise(r => setTimeout(r, 20));
+    check(rows()[0].dataset.id === target.dataset.id, 'All view order');
     const card = rows()[0];
     card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
     byId('context-menu').children[2].click();
     check(byId('note-editor-modal').classList.contains('active')
       && byId('note-edit-id').value === card.dataset.id, 'edit target');
     window.NotesPanel.closeEditorModal();
+    get('select-btn').click();
+    get('delete-all-btn').click();
+    byId('confirm-ok-btn').click();
+    for (let i = 0; i < 100 && rows().length; i++) await new Promise(r => setTimeout(r, 20));
+    check(!rows().length && !(await window.api.getNotes({})).data.length, 'direct delete all notes');
     await window.NotesPanel.loadCategories();
     document.querySelector('#notes-category-filters [data-category="' + github + '"]').click();
     byId('new-note-btn').click();
@@ -93,6 +117,12 @@ module.exports.pages = async function exercisePages() {
   window.ClipboardPanel.setSearch('pagedtest');
   await waitFor(() => get('list').querySelectorAll('.clip-item').length === 50, 'first page');
   get('select-btn').click();
+  get('delete-all-btn').click();
+  const dialog = document.getElementById('confirm-dialog');
+  await waitFor(() => dialog.classList.contains('active'), 'direct delete all');
+  if (!dialog.textContent.includes('55')) throw new Error('delete all count across pages');
+  document.getElementById('confirm-cancel-btn').click();
+  await Promise.resolve();
   get('select-all-checkbox').click();
   await waitFor(() => get('selected-count').textContent.includes('55'), 'select across pages');
   get('list').querySelector('.clip-item').click();

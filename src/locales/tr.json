@@ -38,6 +38,7 @@
     "next": "İleri",
     "selectToDelete": "Silmek için seç",
     "selectMode": "Seç",
+    "deleteAll": "Tümünü Sil",
     "deleteSelected": "Seçilenleri Sil",
     "selectAll": "Tümünü Seç",
     "deselectAll": "Seçimi Kaldır"
@@ -113,7 +114,7 @@
     "genericError": "Bir hata oluştu",
     "contentDecryptFailed": "İçerik çözülemedi",
     "portableNoLocation": "Portable sürümde veri konumu değiştirilemez.",
-    "reorderFailed": "Arama veya genel görünüm etkinken sıralama değiştirilemez"
+    "reorderFailed": "Arama sırasında sıralama değiştirilemez"
   },
   "confirm": {
     "clearHistoryTitle": "Geçmişi Temizle",
@@ -130,6 +131,7 @@
     "changeLocationMsg": "Veritabanı konumunu değiştirmek ve mevcut verilerinizi yeni konuma kopyalamak istediğinize emin misiniz?",
     "importDataTitle": "Veriyi İçe Aktar",
     "importDataMsg": "Seçilen yedek dosyasındaki veriler mevcut veritabanınıza eklenecektir. Devam etmek istiyor musunuz?",
+    "deleteAllMatching": "Bu görünümdeki {{count}} öğenin tamamı kalıcı olarak silinsin mi? Sabitlenenler de silinir.",
     "deleteSelectedTitle": "Seçilen Öğeleri Sil",
     "deleteSelectedNotes": "Seçilen {{count}} not kalıcı olarak silinsin mi? Seçili sabitler de silinir.",
     "deleteSelectedMsg": "Seçilen {{count}} pano geçmişi öğesini silmek istediğinize emin misiniz? Seçili sabitler de silinir."

@@ -49,6 +49,7 @@ test('yedekten not favori ve sıralama alanlarını geri yükler', () => {
           is_pinned: 1,
           is_favorite: 1,
           sort_order: 7,
+          all_sort_order: 3,
           created_at: '2026-01-01T10:00:00.000Z',
           updated_at: '2026-01-02T10:00:00.000Z',
         }],
@@ -59,6 +60,7 @@ test('yedekten not favori ve sıralama alanlarını geri yükler', () => {
     const [note] = db.getNotes({ pinned: true });
     assert.equal(note.is_favorite, 1);
     assert.equal(note.sort_order, 7);
+    assert.equal(note.all_sort_order, 3);
     assert.equal(note.category_id, db.getDefaultCategoryId());
   } finally {
     cleanup(directory);
@@ -413,6 +415,23 @@ test('not düzenleme, filtreler, kategori silme ve tercihler yeniden açıldığ
     assert.equal(saved.category_id, db.getDefaultCategoryId());
     assert.ok(db.deleteNote(saved.id));
     assert.equal(db.getNotes(filter).length, 0);
+  } finally {
+    cleanup(directory);
+  }
+});
+
+test('Tümü ve kategori sıraları yeniden açıldığında birbirinden bağımsız kalır', () => {
+  const directory = createDatabase();
+  try {
+    const category_id = db.getDefaultCategoryId();
+    const ids = ['A', 'B', 'C'].map(title => db.addNote({ title, content: title, category_id }).id);
+    const order = indices => indices.map((i, rank) => ({ id: ids[i], sort_order: rank + 1 }));
+    db.reorderNotes(order([1, 2, 0]), true);
+    db.reorderNotes(order([0, 2, 1]));
+    db.close();
+    db.initialize(directory);
+    assert.equal(db.getNotes().map(n => n.title).join(''), 'BCA');
+    assert.equal(db.getNotes({ category_id }).map(n => n.title).join(''), 'ACB');
   } finally {
     cleanup(directory);
   }

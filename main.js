@@ -45,6 +45,8 @@ const { htmlToPlainText } = require('./lib/content-utils');
 let koffi = null;
 let GetForegroundWindow = null;
 let SetForegroundWindow = null;
+let getClipboardSequence;
+let addClipboardListener;
 let GetClassNameA = null;
 let IsWindow = null;
 let SendInput = null;
@@ -102,6 +104,8 @@ if (process.platform === 'win32') {
     GetLastError = kernel32.func('uint32_t GetLastError()');
     const shell32 = koffi.load('shell32.dll');
     IsUserAnAdmin = shell32.func('bool IsUserAnAdmin()');
+    getClipboardSequence = user32.func('uint32_t GetClipboardSequenceNumber()');
+    addClipboardListener = user32.func('bool AddClipboardFormatListener(uintptr_t hwnd)');
   } catch (err) {
     console.error('Koffi loading or Win32 API initialization failed:', err);
   }
@@ -546,14 +550,10 @@ let tray = null;
 let clipboardWatcher = null;
 let historyCleanupTimer = null;
 let isQuitting = false;
-let lastClipboardText = '';
-let lastClipboardHtml = '';
-let lastClipboardImageHash = '';
-let lastFormats = [];
-let lastImageSize = { width: 0, height: 0 };
-let lastImageHashCheckAt = 0;
-/** Content signature of the last item actually imported (ignores Windows format noise). */
-let lastImportedContentSignature = '';
+const { createClipboardMonitor } = require('./lib/clipboard-monitor');
+const monitor = createClipboardMonitor(
+  () => getClipboardSequence?.() || 0, readOsClipboardSnapshot, contentSignatureOf, importSnapshot
+);
 let trayBalloonShown = false;
 // DB'nin gerçekte başlatıldığı dizin (effectiveLocation ile senkronize tutulur)
 // handleNewImage ve benzeri fonksiyonlar bunu kullanır — getDbPath() null kalsa da güvende oluruz.
@@ -710,6 +710,7 @@ function createWindow(runTests = isE2E) {
       additionalArguments: [`--cbp-bootstrap=${bootstrapArgument}`],
     },
   });
+  listenForClipboardChanges(mainWindow);
 
   restoreWindowBounds(windowBounds);
   if (shouldRestoreMaximized) mainWindow.maximize();
@@ -1128,6 +1129,9 @@ async function runE2EScenarios() {
     ),
   };
 
+  if (process.platform === 'win32' && (!getClipboardSequence || !mainWindow.isWindowMessageHooked(0x031D))) {
+    throw new Error('Windows clipboard listener unavailable');
+  }
   const github = db.addCategory({ name: 'GitHub', sort_order: -1 });
   const general = db.getDefaultCategoryId();
   await mainWindow.webContents.executeJavaScript(`(async () => {
@@ -1447,14 +1451,16 @@ function toggleWindow() {
 /**
  * Clipboard izlemeyi başlatır.
  */
-function startClipboardWatcher() {
+function checkClipboard() {
+  if (isWritingToClipboard) return;
   try {
-    // Başlangıçta mevcut OS panosunu "bilinen" say — uygulama açılınca geçmişe basma
-    markOsClipboardAsKnown();
+    monitor.check();
   } catch (err) {
-    console.error('İlk clipboard okuma hatası:', err);
+    console.error('Clipboard kontrol hatası:', err);
   }
+}
 
+function startClipboardWatcher() {
   let interval = 500;
   try {
     if (db.isReady()) {
@@ -1467,13 +1473,7 @@ function startClipboardWatcher() {
     // Varsayılan kullan
   }
 
-  clipboardWatcher = setInterval(() => {
-    try {
-      checkClipboard();
-    } catch (err) {
-      console.error('Clipboard kontrol hatası:', err);
-    }
-  }, interval);
+  clipboardWatcher = setInterval(checkClipboard, interval);
 }
 
 /**
@@ -1578,95 +1578,37 @@ function contentSignatureOf(snapshot) {
   return '';
 }
 
-/**
- * Bu OS pano içeriğini "zaten işlendi" olarak işaretler.
- * (Uygulama açılışı, kendi yazdığımız kopya, geçmiş silme/temizleme)
- */
-function markOsClipboardAsKnown(snapshot = null) {
-  const snap = snapshot || readOsClipboardSnapshot();
-  lastClipboardText = snap.text;
-  lastClipboardHtml = snap.html;
-  lastFormats = snap.formats;
-  lastClipboardImageHash = snap.imageHash || '';
-  lastImageHashCheckAt = Date.now();
-  if (snap.image && !snap.image.isEmpty()) {
-    lastImageSize = snap.image.getSize();
-  } else {
-    lastImageSize = { width: 0, height: 0 };
+// Native notifications reduce latency. Polling also retries locked or unstable reads.
+function listenForClipboardChanges(win) {
+  if (!addClipboardListener) return;
+  try {
+    const handle = win.getNativeWindowHandle();
+    const hwnd = handle.length >= 8 ? handle.readBigUInt64LE(0) : handle.readUInt32LE(0);
+    if (!addClipboardListener(hwnd)) throw new Error('AddClipboardFormatListener failed');
+    win.hookWindowMessage(0x031D, () => { // WM_CLIPBOARDUPDATE
+      if (!isE2E) setImmediate(checkClipboard);
+    });
+  } catch (err) {
+    console.error('Pano bildirimleri etkinleştirilemedi:', err);
   }
-  lastImportedContentSignature = contentSignatureOf(snap);
 }
 
-/** Uygulama panoya yazdıktan sonra state senkronu */
-function updateLastClipboardState() {
-  markOsClipboardAsKnown();
-}
-
-/**
- * Tek kural: OS panosu değiştiyse ve bu içeriği daha önce işlemediysek kaydet.
- */
-function checkClipboard() {
-  if (isWritingToClipboard) return;
-
-  const snap = readOsClipboardSnapshot();
-  const signature = contentSignatureOf(snap);
-
-  // Format listesi tek başına değişse bile içerik aynıysa işlem yok
-  if (!signature || signature === lastImportedContentSignature) {
-    lastFormats = snap.formats;
-    lastClipboardText = snap.text;
-    lastClipboardHtml = snap.html;
-    lastClipboardImageHash = snap.imageHash || '';
-    return;
-  }
-
-  // Yeni içerik
-  lastClipboardText = snap.text;
-  lastClipboardHtml = snap.html;
-  lastFormats = snap.formats;
-  lastClipboardImageHash = snap.imageHash || '';
-  lastImageHashCheckAt = Date.now();
-
-  if (snap.imageHash && snap.image && !snap.image.isEmpty()) {
-    handleNewImage(snap.image, snap.imageHash);
-    lastImportedContentSignature = signature;
-    return;
-  }
-
-  const trimmedText = snap.text ? snap.text.trim() : '';
-
-  if (trimmedText.length > 0) {
-    if (/^https?:\/\/[^\s]+$/i.test(trimmedText) || /^www\.[^\s]+$/i.test(trimmedText)) {
-      handleNewClipboardItem(snap.text, 'url');
-      lastImportedContentSignature = signature;
-      return;
-    }
-    if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmedText)) {
-      handleNewClipboardItem(snap.text, 'email');
-      lastImportedContentSignature = signature;
-      return;
-    }
-    if (isCodeContent(snap.text)) {
-      handleNewClipboardItem(snap.text, 'code');
-      lastImportedContentSignature = signature;
-      return;
+function importSnapshot(snap) {
+  if (snap.imageHash && snap.image) return handleNewImage(snap.image, snap.imageHash);
+  const text = snap.text.trim();
+  if (snap.html.trim() && snap.html.includes('<')) {
+    const structured = /<(?:ol|ul|li|table|tr|br|p|div|h[1-6])\b/i.test(snap.html);
+    if (structured || snap.html.replace(/<[^>]*>/g, '').trim() !== text) {
+      if (text && isCodeContent(snap.text)) return handleNewClipboardItem(snap.text, 'code');
+      const plain = htmlToPlainText(snap.html);
+      // Some applications expose visual line breaks only in their text flavor.
+      if (text && (!plain || (text.includes('\n') && !plain.includes('\n')))) {
+        return handleNewClipboardItem(snap.text, 'text');
+      }
+      return handleNewClipboardItem(snap.html, 'html', plain);
     }
   }
-
-  if (snap.html && snap.html.trim().length > 0) {
-    const strippedHtml = snap.html.replace(/<[^>]*>/g, '').trim();
-    const isRichContent = snap.html.includes('<') && strippedHtml !== (snap.text || '').trim();
-    if (isRichContent) {
-      handleNewClipboardItem(snap.html, 'html');
-      lastImportedContentSignature = signature;
-      return;
-    }
-  }
-
-  if (snap.text && snap.text.trim().length > 0) {
-    handleNewClipboardItem(snap.text, 'text');
-    lastImportedContentSignature = signature;
-  }
+  return !text || handleNewClipboardItem(snap.text, 'text');
 }
 
 /**
@@ -1789,11 +1731,11 @@ function isCodeContent(text) {
 /**
  * Yeni clipboard öğesini işler ve DB'ye kaydeder.
  */
-function handleNewClipboardItem(content, contentType) {
+function handleNewClipboardItem(content, contentType, formattedText) {
 
   // Otomatik içerik tipi algılama (Hem 'text' hem 'html' için)
   if (contentType === 'text' || contentType === 'html') {
-    const plainText = contentType === 'html' ? content.replace(/<[^>]*>/g, '') : content;
+    const plainText = contentType === 'html' ? (formattedText ?? htmlToPlainText(content)) : content;
     const trimmed = plainText.trim();
     // 1. URL Kontrolü
     if (/^https?:\/\/[^\s]+$/i.test(trimmed) || /^www\.[^\s]+$/i.test(trimmed)) {
@@ -1825,6 +1767,7 @@ function handleNewClipboardItem(content, contentType) {
     const item = db.addClipboardItem({
       content: content,
       content_type: contentType,
+      preview: contentType === 'html' ? formattedText?.slice(0, 200) : undefined,
       is_sensitive: isSensitive,
       char_count: content.length,
     });
@@ -1832,6 +1775,7 @@ function handleNewClipboardItem(content, contentType) {
     if (mainWindow && !mainWindow.isDestroyed() && item) {
       mainWindow.webContents.send('clipboard-changed', item);
     }
+    return Boolean(item);
   } catch (err) {
     console.error('Clipboard öğesi kaydetme hatası:', err);
   }
@@ -1879,6 +1823,7 @@ function handleNewImage(image, precomputedHash = '') {
     if (mainWindow && !mainWindow.isDestroyed() && item) {
       mainWindow.webContents.send('clipboard-changed', item);
     }
+    return Boolean(item);
   } catch (err) {
     console.error('Görsel kaydetme hatası:', err);
   }
@@ -2248,8 +2193,6 @@ function registerIPCHandlers() {
     try {
       id = requirePositiveInteger(id);
       const result = db.deleteClipboardItem(id);
-      // OS panosu hâlâ aynı içeriği tutuyor olabilir — yeniden kaydetme
-      markOsClipboardAsKnown();
       return { success: true, data: result };
     } catch (err) {
       console.error('delete-clipboard-item hatası:', err);
@@ -2273,17 +2216,11 @@ function registerIPCHandlers() {
   }
 
   ipcMain.handle('delete-notes-batch', batchDelete(db.deleteNotesBatch));
-  ipcMain.handle('delete-clipboard-items-batch', batchDelete(ids => {
-    const deleted = db.deleteClipboardItemsBatch(ids);
-    markOsClipboardAsKnown();
-    return deleted;
-  }));
+  ipcMain.handle('delete-clipboard-items-batch', batchDelete(db.deleteClipboardItemsBatch));
 
   ipcMain.handle('clear-clipboard-history', async () => {
     try {
       const count = db.clearHistory();
-      // OS panosu hâlâ aynı içeriği tutuyor olabilir — yeniden kaydetme
-      markOsClipboardAsKnown();
       return { success: true, data: { deleted: count } };
     } catch (err) {
       console.error('clear-clipboard-history hatası:', err);
@@ -2344,7 +2281,6 @@ function registerIPCHandlers() {
           return { success: false, error: 'Görsel dosyası bulunamadı' };
         }
       } else if (type === 'html' && !plainText) {
-        clipboard.writeHTML(actualContent);
         // Metin olarak da yaz ki düz metin yapıştırma çalışsın
         const plainContent = htmlToPlainText(actualContent);
         clipboard.write({
@@ -2355,6 +2291,7 @@ function registerIPCHandlers() {
         clipboard.writeText(type === 'html' ? htmlToPlainText(actualContent) : actualContent);
       }
 
+      monitor.baseline();
       if (!ignoreChange) {
         if (type === 'image') {
           const isExistingDbImage = actualContent && actualContent.includes('images') && fs.existsSync(actualContent);
@@ -2383,8 +2320,6 @@ function registerIPCHandlers() {
         }
       }
 
-      // Yeni değerleri sakla (sonraki karşılaştırma için)
-      updateLastClipboardState();
 
       return { success: true };
     } catch (err) {
@@ -2407,21 +2342,7 @@ function registerIPCHandlers() {
 
       let noteContent = clipItem.content || '';
       if (clipItem.content_type === 'html') {
-        // Ham HTML etiketlerini, yorumlarını, style ve script bloklarını temizle
-        noteContent = noteContent
-          .replace(/<!--[\s\S]*?-->/g, '')
-          .replace(/<style[\s\S]*?<\/style>/gi, '')
-          .replace(/<script[\s\S]*?<\/script>/gi, '')
-          .replace(/<[^>]*>/g, '')
-          .replace(/&nbsp;/g, ' ')
-          .replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/&quot;/g, '"')
-          .replace(/&#39;/g, "'")
-          .replace(/&apos;/g, "'")
-          .replace(/\n\s*\n\s*\n/g, '\n\n')
-          .trim();
+        noteContent = htmlToPlainText(noteContent);
       }
 
       const note = db.addNote({
@@ -2501,7 +2422,7 @@ function registerIPCHandlers() {
       }
 
       // Clipboard değerlerini güncelle (paste geçmişe yeni kayıt yazmaz)
-      updateLastClipboardState();
+      monitor.baseline();
 
       if (!(await focusPasteTarget(pasteTargetHwnd))) {
         isWritingToClipboard = false;
@@ -2675,10 +2596,10 @@ function registerIPCHandlers() {
     }
   });
 
-  ipcMain.handle('reorder-notes', async (_event, orderedIds) => {
+  ipcMain.handle('reorder-notes', async (_event, orderedIds, allView = false) => {
     try {
       orderedIds = requireIdOrderList(orderedIds);
-      db.reorderNotes(orderedIds);
+      db.reorderNotes(orderedIds, allView === true);
       return { success: true };
     } catch (err) {
       console.error('reorder-notes hatası:', err);
@@ -3240,6 +3161,7 @@ app.whenReady().then(() => {
   // renderer başlangıcını yarıda kesebilir ve pencere boş görünebilir.
   registerIPCHandlers();
 
+  if (!isE2E) monitor.baseline();
   // Pencereyi oluştur
   createWindow();
 

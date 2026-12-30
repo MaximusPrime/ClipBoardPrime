@@ -337,9 +337,9 @@ img { max-width: 100%; display: block; }
   color: var(--accent-primary);
 }
 
-.titlebar-btn.titlebar-panel-btn.danger:hover {
-  color: var(--danger);
-  background: var(--danger-bg);
+.titlebar-btn.titlebar-panel-btn.danger:is(:hover, .active) {
+  color: var(--accent-primary);
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
 }
 
 .workspace-switcher {
@@ -969,15 +969,31 @@ img { max-width: 100%; display: block; }
 }
 
 .selection-actions {
+  flex-wrap: wrap;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.compact-btn {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 11px;
+.selection-actions .btn-default {
+  background: var(--bg-card);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-sm);
+}
+.selection-actions .btn-default:enabled:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent-primary) 14%, var(--bg-card));
+  border-color: var(--accent-primary);
+}
+.selection-actions .btn:disabled {
+  opacity: .5;
+  cursor: default;
+  box-shadow: none;
+}
+.selection-actions .compact-btn {
+  height: 30px;
+  padding: 0 9px;
+  font-size: max(11px, var(--font-size-app) - 1px) !important;
   gap: 4px;
 }
 
@@ -1090,6 +1106,7 @@ img { max-width: 100%; display: block; }
 }
 
 .clip-item-preview {
+  white-space: pre-wrap;
   font-size: 12.5px;
   color: var(--text-primary);
   line-height: 1.45;
@@ -2925,13 +2942,13 @@ body.is-resizing-preview * {
 }
 
 .btn-danger {
-  color: #fff;
-  background: var(--danger);
-  border: none;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--danger) 9%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--danger) 32%, var(--border-primary));
 }
 .btn-danger:hover {
-  background: #dc2626;
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+  background: color-mix(in srgb, var(--danger) 16%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border-primary));
 }
 
 .btn-ghost {
@@ -4464,20 +4481,26 @@ body, input, textarea, select, button {
   width: 100%;
   padding: 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   gap: 8px;
-  margin-bottom: 16px;
-  background: var(--bg-tertiary);
+  margin-bottom: 20px;
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px);
   border: 1px solid var(--border-primary);
-  border-radius: 14px;
-  text-align: left;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
   font-size: 13px;
 }
+.update-card :is(strong, small, code) { max-width: 100%; overflow-wrap: anywhere; }
+.update-card :is(strong, span):empty { display: none; }
 .update-card small, #update-time {
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.45;
 }
-.update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.update-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
 .update-card label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .update-card input { accent-color: var(--accent-primary); }
 

@@ -7,6 +7,7 @@ function createPanelSelection(panel, reload, fetchIds) {
   const bar = get('selection-bar');
   const all = get('select-all-checkbox');
   const remove = get('delete-selected-btn');
+  const removeAll = get('delete-all-btn');
   const notes = panel === 'notes';
   const selector = notes ? '.note-item[data-id]' : '.clip-item[data-id]';
   const selected = new Set();
@@ -57,7 +58,7 @@ function createPanelSelection(panel, reload, fetchIds) {
       plural ? 'selection.selectedCount_plural' : 'selection.selectedCount', { count });
     all.checked = count > 0 && count === (total ?? visible.size);
     all.indeterminate = count > 0 && !all.checked;
-    all.disabled = !visible.size;
+    all.disabled = removeAll.disabled = !visible.size || pending;
     remove.disabled = !count || pending;
   }
 
@@ -124,14 +125,19 @@ function createPanelSelection(panel, reload, fetchIds) {
     sync();
   }
 
-  async function deleteSelected() {
-    if (pending || !selected.size) return;
-    const ids = Array.from(selected, Number);
+  async function deleteSelected(everything = false) {
+    if (pending || !active || (!everything && !selected.size)) return;
+    const request = ++revision;
     pending = true;
     try {
+      sync();
+      const ids = everything
+        ? (fetchIds ? await fetchIds() : cards().map(row => Number(row.dataset.id)))
+        : Array.from(selected, Number);
+      if (request !== revision || !ids.length) return;
       const confirmed = await window.App.confirm(
-        window.i18n.t('confirm.deleteSelectedTitle'),
-        window.i18n.t(notes ? 'confirm.deleteSelectedNotes' : 'confirm.deleteSelectedMsg',
+        window.i18n.t(everything ? 'btn.deleteAll' : 'confirm.deleteSelectedTitle'),
+        window.i18n.t(everything ? 'confirm.deleteAllMatching' : (notes ? 'confirm.deleteSelectedNotes' : 'confirm.deleteSelectedMsg'),
           { count: ids.length }), Utils.Icons.trash);
       if (!confirmed) return;
       const result = notes
@@ -153,7 +159,8 @@ function createPanelSelection(panel, reload, fetchIds) {
   toggle.addEventListener('click', () => setActive(!active));
   get('cancel-selection-btn').addEventListener('click', () => setActive(false));
   all.addEventListener('change', () => selectAll(all.checked));
-  remove.addEventListener('click', deleteSelected);
+  remove.addEventListener('click', () => deleteSelected());
+  removeAll.addEventListener('click', () => deleteSelected(true));
 
   // Capture before the card's own preview, paste and single-delete handlers.
   list.addEventListener('click', event => {

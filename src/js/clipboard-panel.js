@@ -534,7 +534,7 @@ const ClipboardPanel = (() => {
       // Arama yapılmışsa eşleşen kısımları vurgula
       let previewText = item.content || '';
       if (item.content_type === 'html') {
-        previewText = previewText.replace(/<[^>]*>/g, '');
+        previewText = !searchQuery && item.preview ? item.preview : window.ContentUtils.htmlToPlainText(previewText);
       }
 
       
@@ -1574,12 +1574,6 @@ const ClipboardPanel = (() => {
     previewCustomSize = null;
   }
 
-  function htmlToPreviewText(value) {
-    const documentValue = new DOMParser().parseFromString(value, 'text/html');
-    documentValue.querySelectorAll('script, style').forEach((node) => node.remove());
-    return documentValue.body.textContent?.trim() || '';
-  }
-
   function renderUrlPreview(value) {
     try {
       const url = new URL(value);
@@ -1638,7 +1632,7 @@ const ClipboardPanel = (() => {
   }
 
   function renderHtmlPreview(value) {
-    const text = htmlToPreviewText(value);
+    const text = window.ContentUtils.htmlToPlainText(value);
     return `
       <div class="clipboard-preview-html-label">${window.i18n ? window.i18n.t('preview.safeHtml') : 'Güvenli metin görünümü'}</div>
       <div class="clipboard-quick-preview-text">${Utils.escapeHtml(text)}</div>`;
@@ -1686,22 +1680,10 @@ const ClipboardPanel = (() => {
     }
 
     if (item.content_type === 'html') {
-      content = content
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/<style[\s\S]*?<\/style>/gi, '')
-        .replace(/<script[\s\S]*?<\/script>/gi, '')
-        .replace(/<[^>]*>/g, '')
-        .replace(/&nbsp;/g, ' ')
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/\n\s*\n\s*\n/g, '\n\n')
-        .trim();
+      content = window.ContentUtils.htmlToPlainText(content);
     }
 
-    const titleSource = (item.preview || content || '').replace(/\s+/g, ' ').trim();
+    const titleSource = (content || item.preview || '').replace(/\s+/g, ' ').trim();
     const title = Utils.truncate(titleSource, 50);
 
     if (window.NotesPanel && typeof window.NotesPanel.openEditorFromClipboard === 'function') {

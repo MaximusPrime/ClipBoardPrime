@@ -139,7 +139,7 @@ contextBridge.exposeInMainWorld('api', {
   toggleFavoriteNote: (id) => safeInvoke('toggle-favorite-note', id),
   togglePinNote: (id) => safeInvoke('toggle-pin-note', id),
   updateNoteDate: (id, newDateStr) => safeInvoke('update-note-date', id, newDateStr),
-  reorderNotes: (orderedIds) => safeInvoke('reorder-notes', orderedIds),
+  reorderNotes: (orderedIds, allView = false) => safeInvoke('reorder-notes', orderedIds, allView),
   reorderCategories: (orderedIds) => safeInvoke('reorder-categories', orderedIds),
 
   // ── Categories ─────────────────────────────────────────────

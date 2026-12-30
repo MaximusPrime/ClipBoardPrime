@@ -38,6 +38,7 @@
     "next": "Next",
     "selectToDelete": "Select items to delete",
     "selectMode": "Select",
+    "deleteAll": "Delete All",
     "deleteSelected": "Delete Selected",
     "selectAll": "Select All",
     "deselectAll": "Deselect All"
@@ -113,7 +114,7 @@
     "genericError": "An error occurred",
     "contentDecryptFailed": "Failed to decrypt content",
     "portableNoLocation": "Data location cannot be changed in portable mode.",
-    "reorderFailed": "Reordering is disabled while search or global view is active"
+    "reorderFailed": "Reordering is disabled during search"
   },
   "confirm": {
     "clearHistoryTitle": "Clear History",
@@ -130,6 +131,7 @@
     "changeLocationMsg": "Are you sure you want to change the database location and copy your current data to the new location?",
     "importDataTitle": "Import Data",
     "importDataMsg": "The data from the selected backup file will be added to your current database. Do you want to continue?",
+    "deleteAllMatching": "Permanently delete all {{count}} items in this view, including pinned items?",
     "deleteSelectedTitle": "Delete Selected Items",
     "deleteSelectedNotes": "Permanently delete the selected notes ({{count}})? Selected pinned items will also be deleted.",
     "deleteSelectedMsg": "Are you sure you want to delete {{count}} selected items from clipboard history? Selected pinned items will also be deleted."

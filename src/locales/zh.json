@@ -38,6 +38,7 @@
     "next": "下一步",
     "selectToDelete": "选择要删除的项目",
     "selectMode": "选择",
+    "deleteAll": "全部删除",
     "deleteSelected": "删除所选",
     "selectAll": "全选",
     "deselectAll": "取消全选"
@@ -113,7 +114,7 @@
     "genericError": "发生错误",
     "contentDecryptFailed": "内容解密失败",
     "portableNoLocation": "便携模式下无法更改数据位置。",
-    "reorderFailed": "搜索或全局视图激活时无法更改排序"
+    "reorderFailed": "搜索时无法更改排序"
   },
   "confirm": {
     "clearHistoryTitle": "清除历史",
@@ -130,6 +131,7 @@
     "changeLocationMsg": "确定要更改数据库位置并将当前数据复制到新位置吗？",
     "importDataTitle": "导入数据",
     "importDataMsg": "所选备份文件中的数据将被添加到您当前的数据库中。是否继续？",
+    "deleteAllMatching": "永久删除此视图中的全部 {{count}} 项（包括置顶项）？",
     "deleteSelectedTitle": "删除所选项目",
     "deleteSelectedNotes": "永久删除选中的 {{count}} 条笔记吗？ 已选中的置顶项也会被删除。",
     "deleteSelectedMsg": "您确定要删除剪贴板历史记录中选定的 {{count}} 个项目吗？ 已选中的置顶项也会被删除。"

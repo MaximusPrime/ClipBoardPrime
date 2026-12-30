@@ -1,3 +1,19 @@
+# ClipBoardPrime 1.0.8 release verification
+
+Windows x64 · 2026-12-31
+
+| Check | Result |
+| --- | --- |
+| Application | All 85 tests passed. Syntax checks passed for 21 JavaScript files. |
+| Desktop | Isolated Electron scenarios verified Windows clipboard listener registration, structured list conversion, note reordering, deletion and cancellation across filtered results. |
+| Clipboard | Simulated sequence changes covered repeated text after deletion, unstable reads and retry after a failed save. 10,000 unchanged checks required no additional content reads. |
+| Database | Three local runs deleted 1,000 short text entries in 15–16 ms each. The first subsequent insert took under 0.2 ms. These timings exclude Windows capture and rendering. |
+| Update helper | Both v1.0.7 to v1.0.8 handoff tests passed with a test executable, including portable data preservation and installer arguments. |
+| Distribution | Both EXE archives passed 7-Zip integrity checks. The packaged helper matched the compiled helper. [Release checksums](RELEASE_NOTES_v1.0.8.md#sha-256) |
+| Website | Astro reported no errors or warnings. The production build passed. |
+
+Both downloads are unsigned. The tests did not replace a live installation, exercise UAC or SmartScreen, or measure end-to-end Notepad capture latency.
+
 # ClipBoardPrime 1.0.7 release verification
 
 Windows x64 · 2026-12-28

@@ -38,6 +38,7 @@
 		"next": "Próximo",
 		"selectToDelete": "Selecionar para excluir",
 		"selectMode": "Selecionar",
+		"deleteAll": "Excluir tudo",
 		"deleteSelected": "Excluir Selecionados",
 		"selectAll": "Selecionar Tudo",
 		"deselectAll": "Desmarcar Tudo"
@@ -113,7 +114,7 @@
 		"genericError": "Ocorreu um erro",
 		"contentDecryptFailed": "Falha ao descriptografar o conteúdo",
 		"portableNoLocation": "O local dos dados não pode ser alterado no modo portátil.",
-		"reorderFailed": "A reordenação é desativada enquanto a pesquisa ou a visualização global estiver ativa"
+		"reorderFailed": "Não é possível reordenar durante a pesquisa"
 	},
 	"confirm": {
 		"clearHistoryTitle": "Limpar Histórico",
@@ -130,6 +131,7 @@
 		"changeLocationMsg": "Tem certeza de que deseja alterar o local do banco de dados e copiar seus dados atuais para o novo local?",
 		"importDataTitle": "Importar Dados",
 		"importDataMsg": "Os dados do arquivo de backup selecionado serão adicionados ao seu banco de dados atual. Deseja continuar?",
+		"deleteAllMatching": "Excluir permanentemente todos os {{count}} itens desta visualização, incluindo os fixados?",
 		"deleteSelectedTitle": "Excluir Itens Selecionados",
 		"deleteSelectedNotes": "Excluir permanentemente as notas selecionadas ({{count}})? Os itens fixados selecionados também serão excluídos.",
 		"deleteSelectedMsg": "Tem certeza de que deseja excluir os {{count}} itens selecionados do histórico da área de transferência? Os itens fixados selecionados também serão excluídos."

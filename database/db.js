@@ -1,3 +1,4 @@
+const { htmlToPlainText } = require('../lib/content-utils');
 /**
  * ClipBoardPrime — Veritabanı Modülü
  * ====================================
@@ -244,6 +245,9 @@ function createTables() {
 function migrateNoteSortOrder() {
   try {
     const columns = db.pragma('table_info(notes)');
+    if (!columns.some(c => c.name === 'all_sort_order')) {
+      db.exec('ALTER TABLE notes ADD COLUMN all_sort_order INTEGER NOT NULL DEFAULT 0');
+    }
     const hasSortOrder = columns.some(c => c.name === 'sort_order');
     if (!hasSortOrder) {
       db.exec('ALTER TABLE notes ADD COLUMN sort_order INTEGER DEFAULT 0');
@@ -430,7 +434,7 @@ function addClipboardItem(item) {
     dbItem.content_type === 'text'
       ? dbItem.content.substring(0, 200)
       : dbItem.content_type === 'html'
-        ? dbItem.content.replace(/<[^>]*>/g, '').substring(0, 200)
+        ? htmlToPlainText(dbItem.content).substring(0, 200)
         : ''
   );
 
@@ -439,7 +443,7 @@ function addClipboardItem(item) {
     const plainPreview = item.content_type === 'text'
       ? item.content.substring(0, 200)
       : item.content_type === 'html'
-        ? item.content.replace(/<[^>]*>/g, '').substring(0, 200)
+        ? htmlToPlainText(item.content).substring(0, 200)
         : '';
     preview = encryptFn(plainPreview);
   }
@@ -625,7 +629,7 @@ function updateClipboardItem(id, content) {
   if (item.content_type === 'text') {
     preview = dbContent.substring(0, 200);
   } else if (item.content_type === 'html') {
-    preview = dbContent.replace(/<[^>]*>/g, '').substring(0, 200);
+    preview = htmlToPlainText(dbContent).substring(0, 200);
   }
 
   if (item.is_sensitive && item.content_type !== 'image') {
@@ -678,16 +682,15 @@ function deleteClipboardItem(id) {
  */
 function deleteClipboardItemsBatch(ids) {
   if (!Array.isArray(ids) || ids.length === 0) return 0;
-  const deleteStmt = db.prepare('DELETE FROM clipboard_history WHERE id = ?');
-  const getStmt = db.prepare('SELECT id, image_path FROM clipboard_history WHERE id = ?');
+  const deleteStmt = db.prepare('DELETE FROM clipboard_history WHERE id = ? RETURNING image_path');
   let deletedCount = 0;
   const images = [];
   db.transaction(() => {
     for (const id of ids) {
-      const item = getStmt.get(id);
-      if (deleteStmt.run(id).changes) {
+      const item = deleteStmt.get(id);
+      if (item) {
         deletedCount++;
-        if (item?.image_path) images.push(item.image_path);
+        if (item.image_path) images.push(item.image_path);
       }
     }
   })();
@@ -1050,7 +1053,7 @@ function getNotes(params = {}) {
   const hasPinned = params.pinned !== undefined && params.pinned !== null;
   const hasFavorite = params.favorite !== undefined && params.favorite !== null;
   const isAllView = !hasCategory && !hasPinned && !hasFavorite;
-  const orderClause = isAllView ? 'ORDER BY n.updated_at DESC' : 'ORDER BY n.sort_order ASC, n.updated_at DESC';
+  const orderClause = isAllView ? 'ORDER BY n.all_sort_order, n.updated_at DESC, n.id DESC' : 'ORDER BY n.sort_order, n.updated_at DESC, n.id DESC';
 
   const stmt = db.prepare(`
     SELECT n.*, c.name as category_name, c.icon as category_icon, c.color as category_color
@@ -1104,11 +1107,13 @@ function deleteNotesBatch(ids) {
 }
 
 /**
- * Sabitlenen notların sırasını günceller.
+ * Tümü ve kategori sıralarını birbirinden bağımsız tutar.
  * @param {Array} orderedIds - Sıralı not ID'leri [{id, sort_order}]
  */
-function reorderNotes(orderedIds) {
-  const stmt = db.prepare('UPDATE notes SET sort_order = ? WHERE id = ?');
+function reorderNotes(orderedIds, allView = false) {
+  const stmt = db.prepare(allView
+    ? 'UPDATE notes SET all_sort_order = ? WHERE id = ?'
+    : 'UPDATE notes SET sort_order = ? WHERE id = ?');
   const updateMany = db.transaction(() => {
     for (const item of orderedIds) {
       stmt.run(item.sort_order, item.id);
@@ -1654,9 +1659,9 @@ function importAll(data) {
       const noteStmt = db.prepare(`
         INSERT INTO notes (
           title, content, category_id, color, is_pinned, is_favorite,
-          sort_order, created_at, updated_at
+          sort_order, all_sort_order, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       const fallbackCategory = getDefaultCategoryId();
       const checkNote = db.prepare('SELECT id FROM notes WHERE title = ? AND content = ? AND created_at = ?');
@@ -1678,6 +1683,7 @@ function importAll(data) {
           note.is_pinned || 0,
           note.is_favorite || 0,
           Number.isInteger(note.sort_order) ? note.sort_order : 0,
+          Number.isSafeInteger(note.all_sort_order) ? note.all_sort_order : 0,
           note.created_at || new Date().toISOString(),
           note.updated_at || new Date().toISOString()
         );
