@@ -1,24 +1,13 @@
 ---
 import { version } from '../../package.json';
 const release = 'https://github.com/MaximusPrime/ClipBoardPrime/releases/';
-const clips = [
-  ['T', 'Text', 'Send the revised proposal by Friday', 'Just now'],
-  ['↗', 'URL', 'https://github.com/MaximusPrime/ClipBoardPrime', '2 min'],
-  ['{}', 'Code', 'const theme = preferences.theme ?? "system";', '8 min'],
-  ['@', 'Email', 'hello@example.com', '14 min'],
-];
-const notes = [
-  ['✧', 'General', 'Ideas for the next team workshop', 'Today'],
-  ['✓', 'Work', 'Send the revised proposal by Friday', 'Today'],
-  ['{}', 'Code', 'Build the Windows installer with npm run build', 'Yesterday'],
-  ['☆', 'Personal', 'Weekend reading list', 'Monday'],
-];
+import ClipboardDemo from './ClipboardDemo.astro';
 ---
 <section class="intro">
   <div class="hero-copy">
     <a class="release-chip" href={release + 'tag/v' + version}><i></i> v{version} &nbsp; · &nbsp; What’s new <span>↗</span></a>
     <h1>Find it again.<br/><em>Paste it faster.</em></h1>
-    <p>Search your clipboard history, paste into the app you were using, and keep important clips as notes. All stored locally on Windows.</p>
+    <p>Press Ctrl + Shift + V to find a link, a reply or a line of code. Paste it back into your app or save it as a note. Your history stays on your Windows PC.</p>
     <div class="downloads">
       <a class="primary-link" href={release + 'download/v' + version + '/ClipBoardPrime.Setup.Recommended.' + version + '.exe'}>
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 17 17" fill="currentColor"><path d="M0 0h8v8H0zm9 0h8v8H9zM0 9h8v8H0zm9 0h8v8H9z"/></svg>Download for Windows
@@ -28,56 +17,6 @@ const notes = [
     <small>Windows 10 &amp; 11 · x64 &nbsp; / &nbsp; Free and open source</small>
   </div>
   <div class="demo-stage">
-    <div class="demo" aria-label="Interactive sample workspace">
-      <div class="demo-top">
-        <img src="/ClipBoardPrime/images/logo.png" width="26" height="26" alt="" />
-        <div class="demo-tabs">
-          <button type="button" aria-pressed="true" data-view="clips">Clipboard</button>
-          <button type="button" aria-pressed="false" data-view="notes">Notes</button>
-        </div>
-        <span class="demo-status" title="Sample data">DEMO</span>
-      </div>
-      <label class="demo-search">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-        <input type="search" autocomplete="off" placeholder="Search sample clips" aria-label="Search sample items" />
-      </label>
-      <div class="demo-body">
-        {[clips, notes].map((items, index) => (
-          <ul data-list={index ? 'notes' : 'clips'} hidden={index === 1}>
-            {items.map(([icon, type, content, time]) => (
-              <li>
-                <span class="kind" aria-hidden="true">{icon}</span>
-                <div><strong title={content}>{content}</strong><small>{type} · {time}</small></div>
-              </li>
-            ))}
-          </ul>
-        ))}
-        <p class="no-results" hidden>No matches. Try another search.</p>
-      </div>
-      <div class="demo-base"><span aria-live="polite">4 items</span> <span>Sample data only</span></div>
-    </div>
+    <ClipboardDemo logo="/ClipBoardPrime/images/logo.png" />
   </div>
 </section>
-<script>
-  const demo = document.querySelector<HTMLElement>('.demo')!;
-  const input = demo.querySelector('input')!;
-  const tabs = demo.querySelectorAll<HTMLButtonElement>('[data-view]');
-  function filterDemo() {
-    const rows = demo.querySelectorAll<HTMLElement>('ul:not([hidden]) li');
-    let count = 0;
-    for (const row of rows) {
-      row.hidden = !row.textContent?.toLowerCase().includes(input.value.toLowerCase().trim());
-      if (!row.hidden) count++;
-    }
-    demo.querySelector<HTMLElement>('.no-results')!.hidden = count > 0;
-    demo.querySelector('.demo-base span')!.textContent = count + (count === 1 ? ' item' : ' items');
-  }
-  tabs.forEach(tab => tab.addEventListener('click', () => {
-    tabs.forEach(button => button.setAttribute('aria-pressed', String(tab === button)));
-    demo.querySelectorAll<HTMLElement>('ul').forEach(list => list.hidden = list.dataset.list !== tab.dataset.view);
-    input.value = '';
-    input.placeholder = 'Search sample ' + tab.dataset.view;
-    filterDemo();
-  }));
-  input.addEventListener('input', filterDemo);
-</script>

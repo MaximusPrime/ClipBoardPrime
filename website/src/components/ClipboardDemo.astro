@@ -1,0 +1,184 @@
+---
+interface Props { lang?: 'tr' | 'en'; logo: string }
+const {lang='en', logo} = Astro.props;
+const tr = lang === 'tr';
+const samples = tr ? [
+  ['T','Metin','Teklifi cuma günü paylaşalım.'],
+  ['↗','Bağlantı','https://github.com/MaximusPrime/ClipBoardPrime'],
+  ['@','E-posta','merhaba@example.com'],
+  ['{}','Kod','const theme = "dark";'],
+  ['✓','İş','Toplantı notlarını ekiple paylaş.'],
+  ['✦','Kişisel','Hafta sonu okuma listesi'],
+] : [
+  ['T','Text','Send the revised proposal by Friday.'],
+  ['↗','Link','https://github.com/MaximusPrime/ClipBoardPrime'],
+  ['@','Email','hello@example.com'],
+  ['{}','Code','const theme = "dark";'],
+  ['✓','Work','Share meeting notes with the team.'],
+  ['✦','Personal','Weekend reading list'],
+];
+const labels = tr ? {
+  clips:'Pano', notes:'Notlar', search:'Örneklerde ara', pin:'Sabitle', unpin:'Sabitlemeyi kaldır',
+  save:'Nota ekle', saved:'Notlara eklendi', paste:'Yapıştır', empty:'Eşleşme bulunamadı.',
+  hint:'Bir kayıt seçip Yapıştır’a basın.', result:'Örnek alan', reset:'Sıfırla', sample:'Yalnızca örnek veriler',
+} : {
+  clips:'Clipboard', notes:'Notes', search:'Search sample items', pin:'Pin', unpin:'Unpin',
+  save:'Save note', saved:'Saved to Notes', paste:'Paste', empty:'No matching items.',
+  hint:'Select an item and try Paste.', result:'Sample field', reset:'Reset', sample:'Sample data only',
+};
+---
+<section class="cp-demo" data-clipboard-demo data-lang={lang} aria-label={labels.sample}>
+  <div class="cp-head">
+    <img src={logo} width="26" height="26" alt="" />
+    <div class="cp-tabs">
+      <button type="button" data-view="clips" aria-pressed="true">{labels.clips}</button>
+      <button type="button" data-view="notes" aria-pressed="false">{labels.notes}</button>
+    </div>
+    <span class="cp-badge">DEMO</span>
+  </div>
+  <label class="cp-search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" autocomplete="off" spellcheck="false" placeholder={labels.search} aria-label={labels.search} />
+  </label>
+  <div class="cp-list">
+    {samples.map(([icon,kind,value],i)=>(
+      <div class="cp-row" data-row data-note={i>=4 ? 'yes':'no'} hidden={i>=4}>
+        <button type="button" class="cp-select" aria-pressed={i===0} title={value}>
+          <span class="cp-icon" aria-hidden="true">{icon}</span>
+          <span class="cp-text"><strong>{value}</strong><small>{kind}</small></span>
+        </button>
+        <button type="button" class="cp-pin" aria-label={labels.pin+' · '+value} title={labels.pin} aria-pressed="false" data-pin={labels.pin} data-unpin={labels.unpin}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 3 6 6-3 1-5 5v4l-8-8h4l5-5zM9 15l-6 6"/></svg>
+        </button>
+      </div>
+    ))}
+    <p class="cp-empty" hidden>{labels.empty}</p>
+  </div>
+  <div class="cp-actions">
+    <button type="button" data-reset>{labels.reset}</button>
+    <button type="button" data-save data-label={labels.save} data-saved={labels.saved}>{labels.save}</button>
+    <button type="button" data-paste>{labels.paste} <span aria-hidden="true">↵</span></button>
+  </div>
+  <output data-hint={labels.hint} data-result={labels.result} aria-live="polite">{labels.hint}</output>
+  <div class="cp-foot">{labels.sample}</div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-clipboard-demo]').forEach(root => {
+    const input = root.querySelector('input')!;
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-view]');
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-row]'));
+    const empty = root.querySelector<HTMLElement>('.cp-empty')!;
+    const save = root.querySelector<HTMLButtonElement>('[data-save]')!;
+    const paste = root.querySelector<HTMLButtonElement>('[data-paste]')!;
+    const output = root.querySelector('output')!;
+    const notes = new Set(rows.filter(row => row.dataset.note === 'yes'));
+    const pins = new Set<HTMLElement>();
+    let selected: HTMLElement | undefined = rows[0];
+    let inNotes = false;
+    const normalize = (text:string) => text.toLocaleLowerCase(root.dataset.lang);
+    function render() {
+      const query = normalize(input.value.trim());
+      const visible = rows.filter(row => (inNotes ? notes.has(row) : row.dataset.note === 'no')
+        && normalize(row.textContent || '').includes(query));
+      visible.sort((a,b)=>Number(pins.has(b))-Number(pins.has(a)));
+      if (!selected || !visible.includes(selected)) selected = visible[0];
+      tabs.forEach(tab=>tab.setAttribute('aria-pressed', String(inNotes === (tab.dataset.view === 'notes'))));
+      rows.forEach(row => {
+        row.hidden = !visible.includes(row);
+        row.style.order = String(visible.indexOf(row));
+        row.querySelector('.cp-select')!.setAttribute('aria-pressed', String(row===selected));
+        const pin = row.querySelector<HTMLButtonElement>('.cp-pin')!;
+        pin.setAttribute('aria-pressed', String(pins.has(row)));
+        pin.title = (pins.has(row) ? pin.dataset.unpin : pin.dataset.pin)!;
+        pin.setAttribute('aria-label', pin.title+' · '+row.querySelector('strong')!.textContent);
+      });
+      empty.hidden = !!selected;
+      save.hidden = inNotes;
+      save.disabled = !selected || notes.has(selected);
+      save.textContent = (selected && notes.has(selected) ? save.dataset.saved : save.dataset.label)!;
+      paste.disabled = !selected;
+      output.textContent = output.dataset.hint!;
+      output.classList.remove('done');
+    }
+    function show(view:boolean) {
+      inNotes = view;
+      input.value = '';
+      selected = undefined;
+      render();
+      root.querySelector('.cp-list')!.scrollTop = 0;
+    }
+    tabs.forEach(tab=>tab.addEventListener('click',()=>show(tab.dataset.view==='notes')));
+    rows.forEach(row=>{
+      row.querySelector('.cp-select')!.addEventListener('click',()=>{selected=row;render()});
+      row.querySelector('.cp-pin')!.addEventListener('click',()=>{
+        if(pins.has(row)) pins.delete(row); else pins.add(row);
+        selected=row;
+        render();
+        root.querySelector('.cp-list')!.scrollTop=0;
+      });
+    });
+    save.addEventListener('click',()=>{
+      if (!selected) return;
+      notes.add(selected);
+      render();
+      output.textContent=save.dataset.saved!;
+    });
+    paste.addEventListener('click',()=>{
+      if (!selected) return;
+      output.textContent=output.dataset.result+' · '+selected.querySelector('strong')!.textContent;
+      output.classList.add('done');
+    });
+    input.addEventListener('input',()=>{selected=undefined;render()});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter') paste.click()});
+    root.querySelector('[data-reset]')!.addEventListener('click',()=>{
+      pins.clear();
+      rows.filter(row=>row.dataset.note==='no').forEach(row=>notes.delete(row));
+      show(false);
+    });
+  });
+</script>
+<style>
+  .cp-demo{position:relative;isolation:isolate;width:100%;max-width:530px;margin:auto;padding:clamp(12px,2vw,20px);border:1px solid #405677;border-radius:22px;background:linear-gradient(145deg,#152942,#0d172a 68%);color:#eaf3ff;box-shadow:0 25px 64px #02061566,inset 0 1px #ffffff12;font-size:14px;line-height:1.4}
+  [hidden]{display:none!important}
+  button{cursor:pointer;transition:background .18s,color .18s}
+  button:focus-visible{outline:2px solid #9fe5ff;outline-offset:1px}
+  button:disabled{opacity:.55;cursor:default}
+  .cp-head,.cp-tabs,.cp-search,.cp-row,.cp-select,.cp-actions{display:flex;align-items:center}
+  .cp-head{justify-content:space-between;gap:4px}
+  .cp-tabs{border-radius:10px;padding:4px;background:#080f20}
+  .cp-tabs button,.cp-actions button{padding:8px 13px;border-radius:7px;font-weight:600;font-size:13px}
+  .cp-tabs button[aria-pressed=true]{background:#23466d;color:#c1edff}
+  .cp-badge{color:#90d8ff;font-size:10px;letter-spacing:.13em;font-weight:700}
+  svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:17px;height:17px;flex:none}
+  .cp-search{gap:9px;margin:15px 0 12px;background:#091324;color:#9cc1eb;padding:10px 12px;border:1px solid #314a68;border-radius:10px}
+  .cp-search:focus-within{border-color:#80ceff}
+  input{background:none;min-width:0;width:100%;color:white;outline:none!important;font:inherit}
+  input::placeholder{color:#a2b6d1}
+  .cp-list{display:flex;flex-direction:column;gap:7px;height:253px;overflow:auto;scrollbar-width:thin}
+  .cp-row{flex:none;height:58px;border-radius:10px;border:1px solid #ffffff0f;background:#192a40}
+  .cp-row:has(.cp-select[aria-pressed=true]){background:#1c3854;border-color:#609ad0}
+  .cp-row:hover{border-color:#6c93b7}
+  .cp-select{flex:1;min-width:0;text-align:left;gap:11px;padding:9px;border-radius:9px}
+  .cp-icon,.cp-pin{display:grid;place-items:center;flex:none}
+  .cp-icon{width:33px;height:33px;background:#204974;color:#90e3ff;border-radius:9px;font-weight:700}
+  .cp-row:nth-child(2n) .cp-icon{background:#16434b;color:#73ecd0}
+  .cp-row:nth-child(3n) .cp-icon{background:#403357;color:#d3b5ff}
+  .cp-text{min-width:0}
+  strong,small{display:block}
+  strong{font-size:13px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  small,.cp-foot,.cp-empty{color:#a6bedb}
+  small{font-size:11px;margin-top:3px}
+  .cp-pin{height:40px;width:36px;color:#9ab0cc;border-radius:8px;margin-right:4px}
+  .cp-pin:hover,.cp-actions button:not(:disabled):hover{background:#ffffff16}
+  .cp-pin[aria-pressed=true]{color:#80e2ff;background:#193c63}
+  .cp-empty{margin:auto}
+  .cp-actions{gap:6px;margin:13px 0}
+  .cp-actions [data-reset]{margin-right:auto;color:#b6c9df;padding-inline:3px}
+  [data-save]{border:1px solid #435773}
+  .cp-actions [data-paste],.cp-actions [data-paste]:not(:disabled):hover{color:#071423;background:#9adeff}
+  output{display:block;padding:11px;border-radius:10px;border:1px dashed #435773;overflow-wrap:anywhere;font-size:13px;color:#c0d3ed;background:#091324}
+  output.done{border-color:#59c6b1;color:#9af3dc}
+  .cp-foot{text-align:center;font-size:11px;margin-top:10px}
+  @media(max-width:520px){.cp-actions button,.cp-tabs button{font-size:12px;padding:8px}.cp-actions{flex-wrap:wrap}.cp-head img{width:22px}.cp-search input{font-size:16px}}
+</style>
