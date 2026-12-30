@@ -42,6 +42,9 @@ body { background: #070c16; }
 .more { color: #d3eaff; font-weight: 600; font-size: 14px; }
 .hero-copy small { color: #99abc3; font-size: 13px; }
 .demo-stage { position: relative; }
+@media (min-width:600px) {
+  .demo-stage { width:100%; justify-self:center; zoom:.93; }
+}
 .demo-stage::before { content:""; position:absolute; inset:-24% -14%; mask-image:radial-gradient(ellipse,#000 47%,transparent 72%); z-index:-1; background: radial-gradient(ellipse at 40% 45%,#155c9988,transparent 66%),radial-gradient(ellipse at 74% 68%,#4435a85c,transparent 55%); }
 .demo-stage::after { content:""; position:absolute; z-index:-1; inset:-16% -12%; background-image:radial-gradient(#8eb4ff55 1px,transparent 1px);background-size:18px 18px;mask-image:radial-gradient(ellipse,#000 48%,transparent 74%); }
 .shortcut-section dl div { justify-content: space-between; }
