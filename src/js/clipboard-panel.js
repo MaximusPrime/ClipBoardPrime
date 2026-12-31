@@ -553,9 +553,6 @@ const ClipboardPanel = (() => {
 
     const typeLabel = Utils.getContentTypeLabel(item.content_type);
     const dateLabel = Utils.timeAgo(item.created_at);
-    const primaryActionLabel = item.content_type === 'image'
-      ? (window.i18n ? window.i18n.t('btn.copy') : 'Kopyala')
-      : (window.i18n ? window.i18n.t('btn.paste') : 'Yapıştır');
     const primaryActionTooltip = item.content_type === 'image'
       ? (window.i18n ? window.i18n.t('tooltip.copy') : 'Panoya kopyala')
       : (window.i18n ? window.i18n.t('tooltip.pasteHint') : 'Aktif pencereye yapıştır (Enter veya çift tık)');
@@ -609,10 +606,8 @@ const ClipboardPanel = (() => {
       <div class="clip-item-actions">
         ${previewBtnHTML}
         ${sensitiveBtnHTML}
-        <button class="clip-action-btn clip-primary-action paste-btn" data-tooltip="${primaryActionTooltip}" aria-label="${primaryActionTooltip}">
+        <button class="clip-action-btn paste-btn" data-tooltip="${primaryActionTooltip}" aria-label="${primaryActionTooltip}">
           ${item.content_type === 'image' ? Utils.Icons.copy : Utils.Icons.paste}
-          <span>${primaryActionLabel}</span>
-          ${item.content_type === 'image' ? '' : '<kbd>Enter</kbd>'}
         </button>
         ${renderQuickActionButtons(item, quickActions)}
       </div>
