@@ -20,7 +20,7 @@ Windows x64 · 2027-01-01
 - 94 tests passed, including native notifications in four languages, protection checks and timed image recovery. Syntax checks passed for 24 JavaScript files.
 - Electron passed at 100% scaling, including both panels, overlapping protections, zero eligible items, undo and selection across pages. At desktop scaling, a cursor positioning assertion intermittently differed by one pixel.
 - Update handoff from v1.0.9 passed with portable and installer fixtures. The packaged helper matched the compiled helper.
-- Both unsigned EXE archives passed NanaZip integrity checks. [SHA-256](RELEASE_NOTES_v1.0.10.md#sha-256)
+- Both unsigned EXE archives passed NanaZip integrity checks. [SHA-256](https://github.com/MaximusPrime/ClipBoardPrime/releases/tag/v1.0.10)
 - The product website passed Astro checks and the static build.
 
 Live installation, UAC, SmartScreen and actual notification display in Windows were not exercised.
@@ -36,7 +36,7 @@ Windows x64 · 2027-01-01
 | Application | 91 tests passed. Syntax checks passed for 23 JavaScript files. |
 | Electron | Isolated profile passed settings, pause and resume, tray actions, window modes, cursor placement, selection and notes scenarios. |
 | Updater | Portable and installer handoff tests passed with fixtures. Packaged helper matched the build output. |
-| Packages | 7-Zip integrity checks passed for both unsigned Windows executables. [SHA-256](RELEASE_NOTES_v1.0.9.md#sha-256) |
+| Packages | 7-Zip integrity checks passed for both unsigned Windows executables. [SHA-256](https://github.com/MaximusPrime/ClipBoardPrime/releases/tag/v1.0.9) |
 | Website | Astro check and static build passed. Six English screenshots captured with an isolated profile. |
 
 The automated checks did not exercise a live Windows elevation prompt or a full upgrade of a user installation.
@@ -54,7 +54,7 @@ Windows x64 · 2026-12-31
 | Clipboard | Simulated sequence changes covered repeated text after deletion, unstable reads and retry after a failed save. 10,000 unchanged checks required no additional content reads. |
 | Database | Three local runs deleted 1,000 short text entries in 15–16 ms each. The first subsequent insert took under 0.2 ms. These timings exclude Windows capture and rendering. |
 | Update helper | Both v1.0.7 to v1.0.8 handoff tests passed with a test executable, including portable data preservation and installer arguments. |
-| Distribution | Both EXE archives passed 7-Zip integrity checks. The packaged helper matched the compiled helper. [Release checksums](RELEASE_NOTES_v1.0.8.md#sha-256) |
+| Distribution | Both EXE archives passed 7-Zip integrity checks. The packaged helper matched the compiled helper. [Release checksums](https://github.com/MaximusPrime/ClipBoardPrime/releases/tag/v1.0.8) |
 | Website | Astro reported no errors or warnings. The production build passed. |
 
 Both downloads are unsigned. The tests did not replace a live installation, exercise UAC or SmartScreen, or measure end-to-end Notepad capture latency.
@@ -70,7 +70,7 @@ Windows x64 · 2026-12-28
 | Languages | All 18 update keys and interpolation fields match in English, Turkish, Simplified Chinese and Brazilian Portuguese. |
 | Download | The updater downloaded the public v1.0.6 Portable package and verified its length and SHA-256 without executing it. Tests also covered cancellation, incorrect hashes, size mismatches, wrong editions and unexpected redirect hosts. |
 | Windows helper | A simulated v1.0.8 release exercised both paths with a harmless executable. The test checked parent exit, portable replacement, restart, preservation of a sample data file and the installer flags. |
-| Distribution | Both v1.0.7 package archives passed integrity checks. The bundled helper matched the compiled helper. [Release checksums](RELEASE_NOTES_v1.0.7.md#sha-256) |
+| Distribution | Both v1.0.7 package archives passed integrity checks. The bundled helper matched the compiled helper. [Release checksums](https://github.com/MaximusPrime/ClipBoardPrime/releases/tag/v1.0.7) |
 | Website | Astro checks and production build passed. Four desktop and mobile widths passed layout, sample search, tabs, dialog and download checks. |
 | Dependencies | npm audit reported no known vulnerabilities in either dependency tree at verification time. |
 
