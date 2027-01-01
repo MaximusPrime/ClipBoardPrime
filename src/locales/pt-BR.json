@@ -131,12 +131,16 @@
 		"changeLocationMsg": "Tem certeza de que deseja alterar o local do banco de dados e copiar seus dados atuais para o novo local?",
 		"importDataTitle": "Importar Dados",
 		"importDataMsg": "Os dados do arquivo de backup selecionado serão adicionados ao seu banco de dados atual. Deseja continuar?",
-		"deleteAllMatching": "Excluir permanentemente todos os {{count}} itens desta visualização, incluindo os fixados?",
-		"deleteSelectedTitle": "Excluir Itens Selecionados",
-		"deleteSelectedNotes": "Excluir permanentemente as notas selecionadas ({{count}})? Os itens fixados selecionados também serão excluídos.",
-		"deleteSelectedMsg": "Tem certeza de que deseja excluir os {{count}} itens selecionados do histórico da área de transferência? Os itens fixados selecionados também serão excluídos."
+		"deleteSelectedTitle": "Excluir Itens Selecionados"
 	},
 	"selection": {
+		"acrossPages": "Seleção em todas as páginas: {{count}}",
+		"selectedTotal": "Seleção: {{count}}",
+		"keepPinned": "Manter fixados ({{count}})",
+		"keepFavorites": "Manter favoritos ({{count}})",
+		"deleteCount": "Excluir ({{count}})",
+		"undo": "Desfazer",
+		"restored": "Itens restaurados: {{count}}",
 		"selectedCount": "{{count}} item selecionado",
 		"selectedCount_plural": "{{count}} itens selecionados"
 	},
@@ -560,6 +564,14 @@
 		"delete": "Excluir"
 	},
 	"nativeDialog": {
+		"storageTitle": "Erro de armazenamento seguro",
+		"storageMessage": "Não foi possível desbloquear a chave de criptografia. O ClipBoardPrime será fechado.",
+		"locationTitle": "Local de dados indisponível",
+		"locationMessage": "Não foi possível abrir a pasta selecionada. Os dados serão salvos temporariamente em AppData. Escolha o local dos dados novamente nas configurações.",
+		"databaseTitle": "Erro no banco de dados",
+		"databaseMessage": "Não foi possível iniciar o banco de dados. O ClipBoardPrime será fechado.",
+		"criticalTitle": "Erro crítico",
+		"criticalMessage": "Ocorreu um erro inesperado. O ClipBoardPrime será fechado.",
 		"selectDataLocationTitle": "Selecionar Local dos Dados",
 		"selectFolderButton": "Selecionar Esta Pasta",
 		"exportBackupTitle": "Exportar Backup Criptografado",

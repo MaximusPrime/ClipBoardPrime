@@ -607,8 +607,10 @@ test('seçim sayacı, silme ve not menüsü dört dilde eksiksizdir', () => {
     for (const key of ['showDetail', 'copy', 'edit', 'pin', 'unpin', 'favorite', 'unfavoriteNote', 'delete']) {
       assert.ok(locale.tooltip[key]?.trim(), lang + ' / ' + key);
     }
-    const counted = [locale.selection.selectedCount, locale.confirm.deleteSelectedNotes,
-      locale.confirm.deleteSelectedMsg, locale.toast.itemsDeleted, locale.toast.itemDeletedCount];
+    assert.ok(locale.selection.undo?.trim() && locale.confirm.deleteSelectedTitle?.trim(), lang);
+    const counted = [locale.selection.selectedCount, locale.selection.acrossPages,
+      locale.selection.selectedTotal, locale.selection.keepPinned, locale.selection.keepFavorites,
+      locale.selection.deleteCount, locale.selection.restored, locale.toast.itemsDeleted, locale.toast.itemDeletedCount];
     if (lang === 'en' || lang === 'pt-BR') counted.push(locale.selection.selectedCount_plural);
     for (const label of counted) assert.ok(label?.includes('{{count}}'), lang + ' / ' + label);
   }

@@ -6,6 +6,7 @@ const { htmlToPlainText } = require('../lib/content-utils');
  * WAL modu, prepared statements ve tam CRUD desteği.
  */
 
+const { randomUUID } = require('node:crypto');
 const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
@@ -358,6 +359,7 @@ function migrateExistingUrls() {
 function close() {
   if (db) {
     try {
+      for (const batch of pendingDeletes.values()) batch.expire();
       db.close();
       db = null;
     } catch (err) {
@@ -1107,6 +1109,78 @@ function deleteNote(id) {
   return result.changes > 0;
 }
 
+// Keep raw SQLite rows (including encrypted fields) in the main process only.
+const pendingDeletes = new Map();
+const undoDuration = 10000;
+
+function batchTable(panel) {
+  if (panel === 'clipboard') return 'clipboard_history';
+  if (panel === 'notes') return 'notes';
+  throw new Error('Invalid panel');
+}
+
+function previewBatch(panel, ids) {
+  const table = batchTable(panel);
+  return db.prepare(`SELECT id, is_pinned, is_favorite FROM ${table}
+    WHERE id IN (SELECT value FROM json_each(?))`).all(JSON.stringify(ids));
+}
+
+function deleteWithUndo(panel, ids, options = {}) {
+  const table = batchTable(panel);
+  const token = randomUUID();
+  const rows = db.transaction(() => {
+    const result = db.prepare(`DELETE FROM ${table}
+      WHERE id IN (SELECT value FROM json_each(?))
+      AND (? OR is_pinned = 0) AND (? OR is_favorite = 0)
+      RETURNING *`).all(JSON.stringify(ids), Number(options.keepPinned === false),
+        Number(options.keepFavorites === false));
+    // Abort if a selected row vanished or became protected during confirmation.
+    if (!result.length || result.length !== ids.length) throw new Error('Selection changed');
+    return result;
+  })();
+  const expiresAt = Date.now() + undoDuration;
+  function expire() {
+    pendingDeletes.delete(token);
+    clearTimeout(timer);
+    if (panel !== 'clipboard') return;
+    const files = new Set(rows.map(row => row.image_path).filter(Boolean));
+    if (!files.size) return;
+    for (const item of db.prepare('SELECT image_path FROM clipboard_history WHERE image_path IS NOT NULL').iterate()) {
+      files.delete(item.image_path);
+    }
+    for (const file of files) {
+      try {
+        fs.rmSync(file, { force: true });
+      } catch (error) {
+        console.error('Image cleanup failed', error);
+      }
+    }
+  }
+  const timer = setTimeout(expire, undoDuration);
+  timer.unref();
+  pendingDeletes.set(token, { table, rows, expiresAt, timer, expire });
+  return { token, expiresAt, deleted: rows.length };
+}
+
+function undoBatch(token) {
+  const batch = pendingDeletes.get(token);
+  if (!batch || Date.now() >= batch.expiresAt) throw new Error('Undo expired');
+  const { table, rows, timer } = batch;
+  const columns = Object.keys(rows[0]);
+  const insert = db.prepare(`INSERT INTO ${table} (${columns.join(',')})
+    VALUES (${columns.map(() => '?').join(',')})`);
+  const category = db.prepare('SELECT 1 FROM categories WHERE id = ?');
+  db.transaction(() => {
+    for (const row of rows) {
+      if (table === 'notes' && row.category_id && !category.get(row.category_id)) row.category_id = null;
+      insert.run(...columns.map(key => row[key]));
+    }
+  })();
+  clearTimeout(timer);
+  pendingDeletes.delete(token);
+  return rows.length;
+}
+
 function deleteNotesBatch(ids) {
   const remove = db.prepare('DELETE FROM notes WHERE id = ?');
   return db.transaction(() => {
@@ -1844,6 +1918,7 @@ function changeLocation(newLocation, userDataPath) {
       } catch (checkpointErr) {
         console.warn('Veritabanı checkpoint başarısız (kapatma işlemine devam ediliyor):', checkpointErr);
       }
+      for (const batch of pendingDeletes.values()) batch.expire();
       db.close();
       db = null;
       _invalidateStatements();
@@ -1953,6 +2028,7 @@ function changeLocation(newLocation, userDataPath) {
     // Hata durumunda yeni açılan kilitleri temizle ve yarıda kalmış yeni dosyaları sil
     try {
       if (db) {
+        for (const batch of pendingDeletes.values()) batch.expire();
         db.close();
         db = null;
       }
@@ -2027,6 +2103,9 @@ module.exports = {
   getNotes,
   deleteNote,
   deleteNotesBatch,
+  previewBatch,
+  deleteWithUndo,
+  undoBatch,
   reorderNotes,
   toggleFavoriteNote,
   togglePinNote,

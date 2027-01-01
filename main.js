@@ -22,6 +22,7 @@ const {
   screen,
   safeStorage,
 } = require('electron');
+const { nativeText } = require('./lib/native-i18n');
 const { installUpdate } = require('./lib/install-update');
 const { createUpdates } = require('./lib/updates');
 const path = require('path');
@@ -937,58 +938,18 @@ function createTrayIcon() {
  * Resolves localized strings for main process elements (like tray).
  */
 function getTranslation(key) {
+  // Launch errors can occur before the settings database is available.
+  let language;
   try {
-    let lang = 'en';
-    if (db) {
-      lang = db.getSetting('language') || 'en';
-    }
-    const localePath = path.join(__dirname, 'src', 'locales', `${lang}.json`);
-    if (fs.existsSync(localePath)) {
-      const data = JSON.parse(fs.readFileSync(localePath, 'utf8'));
-      const value = key.split('.').reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), data);
-      if (typeof value === 'string') return value;
-    }
-  } catch (err) {
-    console.error('getTranslation error:', err);
-  }
-  
-  // Fallbacks
-  const fallbacks = {
-    'tr': {
-      'tray.show': 'Göster',
-      'tray.settings': 'Ayarlar',
-      'tray.exit': 'Çıkış',
-      'tray.balloonTitle': 'ClipBoardPrime',
-      'tray.balloonContent': 'Uygulama sistem tepsisinde çalışmaya devam ediyor. Açmak için sistem tepsisi simgesine tıklayabilir veya Ctrl+Shift+V kısayolunu kullanabilirsiniz.',
-    },
-    'en': {
-      'tray.show': 'Show',
-      'tray.settings': 'Settings',
-      'tray.exit': 'Exit',
-      'tray.balloonTitle': 'ClipBoardPrime',
-      'tray.balloonContent': 'Application continues running in the system tray. Click the tray icon or use the Ctrl+Shift+V shortcut to open.',
-    },
-    'zh': {
-      'tray.show': '显示',
-      'tray.settings': '设置',
-      'tray.exit': '退出',
-      'tray.balloonTitle': 'ClipBoardPrime',
-      'tray.balloonContent': '应用程序将在系统托盘后台继续运行。点击托盘图标或使用 Ctrl+Shift+V 快捷键即可打开。',
-    },
-    'pt-BR': {
-      'tray.show': 'Mostrar',
-      'tray.settings': 'Configurações',
-      'tray.exit': 'Sair',
-      'tray.balloonTitle': 'ClipBoardPrime',
-      'tray.balloonContent': 'O aplicativo continua em execução na bandeja do sistema. Clique no ícone da bandeja ou use o atalho Ctrl+Shift+V para abrir.',
-    }
-  };
-  let lang = 'en';
-  if (db) {
-    lang = db.getSetting('language') || 'en';
-  }
-  const langFallbacks = fallbacks[lang] || fallbacks['en'];
-  return langFallbacks[key] || key;
+    if (db.isReady()) language = db.getSetting('language') || 'en';
+  } catch { /* A failed database connection must not prevent the error dialog. */ }
+  return nativeText(key, language || (app.isReady() ? app.getLocale() : 'en'));
+}
+
+function showNativeError(kind, detail = '') {
+  const title = getTranslation('nativeDialog.' + kind + 'Title');
+  const message = getTranslation('nativeDialog.' + kind + 'Message');
+  dialog.showErrorBox('ClipBoardPrime — ' + title, detail ? message + '\n\n' + detail : message);
 }
 
 function setWindowProfile(mode) {
@@ -2409,23 +2370,29 @@ function registerIPCHandlers() {
     }
   });
 
-  function batchDelete(remove) {
-    return async (_event, ids) => {
+  function batchHandler(action) {
+    return (_event, ...args) => {
       try {
-        if (!Array.isArray(ids) || !ids.length || !ids.every(id => Number.isSafeInteger(id) && id > 0)) {
-          throw new Error('Geçersiz kimlik listesi');
-        }
-        const deleted = remove([...new Set(ids)]);
-        return { success: true, data: { deleted } };
+        return { success: true, data: action(...args) };
       } catch (err) {
-        console.error('Batch delete failed', err);
         return { success: false, error: err.message };
       }
     };
   }
 
-  ipcMain.handle('delete-notes-batch', batchDelete(db.deleteNotesBatch));
-  ipcMain.handle('delete-clipboard-items-batch', batchDelete(db.deleteClipboardItemsBatch));
+  function batchIds(ids) {
+    if (!Array.isArray(ids) || !ids.length || !ids.every(id => Number.isSafeInteger(id) && id > 0)) {
+      throw new Error('Geçersiz kimlik listesi');
+    }
+    return [...new Set(ids)];
+  }
+
+  ipcMain.handle('preview-batch', batchHandler((panel, ids) => db.previewBatch(panel, batchIds(ids))));
+  ipcMain.handle('undo-batch', batchHandler(token => db.undoBatch(token)));
+  ipcMain.handle('delete-notes-batch', batchHandler((ids, options) =>
+    db.deleteWithUndo('notes', batchIds(ids), options)));
+  ipcMain.handle('delete-clipboard-items-batch', batchHandler((ids, options) =>
+    db.deleteWithUndo('clipboard', batchIds(ids), options)));
 
   ipcMain.handle('clear-clipboard-history', async () => {
     try {
@@ -3244,10 +3211,7 @@ app.whenReady().then(async () => {
     encryptionKey = getOrCreateEncryptionKey();
   } catch (err) {
     console.error('Şifreleme anahtarı başlatılamadı:', err);
-    dialog.showErrorBox(
-      'Güvenli Depolama Hatası',
-      `Şifreleme anahtarı güvenli şekilde açılamadı: ${err.message}\nUygulama kapatılacak.`
-    );
+    showNativeError('storage');
     app.quit();
     return;
   }
@@ -3330,10 +3294,7 @@ app.whenReady().then(async () => {
       dbFallbackUsed = savedCustomLocation ? true : false; // özel konum varken düşüyorsa uyar
       if (dbFallbackUsed) {
         // Pencere hazır olmadan dialog.showErrorBox kullanabiliyoruz (native dialog)
-        dialog.showErrorBox(
-          'Veri Konumu Hatası',
-          `Seçili veri konumu açılamadı:\n${savedCustomLocation}\n\nVeriler geçici olarak varsayılan konuma (AppData) kaydedilecek.\nLütfen Ayarlar > Veri Konumu bölümünden konumu yeniden seçin.`
-        );
+        showNativeError('location', savedCustomLocation);
       }
     }
 
@@ -3368,10 +3329,7 @@ app.whenReady().then(async () => {
 
   } catch (err) {
     console.error('Veritabanı başlatma hatası:', err);
-    dialog.showErrorBox(
-      'Veritabanı Hatası',
-      `Veritabanı başlatılamadı: ${err.message}\nUygulama kapatılacak.`
-    );
+    showNativeError('database');
     app.quit();
     return;
   }
@@ -3440,12 +3398,8 @@ function handleFatalProcessError(label, error) {
   if (fatalErrorInProgress) return;
   fatalErrorInProgress = true;
   isQuitting = true;
-  const message = error instanceof Error ? error.message : String(error);
   try {
-    dialog.showErrorBox(
-      'ClipBoardPrime Kritik Hata',
-      `Uygulama güvenli olmayan bir duruma girdi ve kapatılacak.\n\n${message}`
-    );
+    showNativeError('critical');
   } catch {}
   app.exit(1);
 }

@@ -8,13 +8,13 @@
 
   Store clipboard history locally, find past content instantly, paste it into the active window, and turn frequently used items into organized notes.
 
-  [![Version](https://img.shields.io/badge/version-1.0.9-6366f1?style=flat-square)](package.json)
+  [![Version](https://img.shields.io/badge/version-1.0.10-6366f1?style=flat-square)](package.json)
   [![Electron](https://img.shields.io/badge/Electron-43-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
   [![Platform](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square&logo=windows&logoColor=white)](#system-requirements)
   [![Windows CI](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml)
   [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
 
-  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.9.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
+  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.10.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -49,10 +49,11 @@ The application is designed around three principles:
 
 1. Search or filter the list to narrow the results.
 2. Click the trash button in the top bar. Choose individual cards or **Select All**.
-3. Review the count, then click **Delete Selected** and confirm. Press **Esc** to leave selection mode.
+3. **Select All** includes matches across every page. The confirmation shows the selection size and the number that will be deleted. **Keep pinned items** and **Keep favorites** start checked for each batch. Clear both to include an item that belongs to both groups.
+4. Confirm deletion or cancel. Press **Esc** to leave selection mode.
 
-> [!WARNING]
-> **Select All** includes matching results on every page, including pinned items. Confirming permanently deletes the selected records.
+> [!IMPORTANT]
+> After a batch deletion, choose **Undo** within 10 seconds to restore the deleted clips or notes. Quitting the app or moving the database ends the undo window. Automatic expiration settings are independent of these checkboxes.
 
 ### Paste into the active window
 
@@ -200,7 +201,7 @@ Download the installer or portable executable from the project’s [GitHub Relea
 | `ClipBoardPrime.Setup.Recommended.<version>.exe` | Recommended Windows installation with an optional install directory |
 | `ClipBoardPrime.Portable.<version>.exe` | Keeps application data in the adjacent `data` directory |
 
-The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.9.md#sha-256) before opening it.
+The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.10.md#sha-256) before opening it.
 
 ### Updates
 

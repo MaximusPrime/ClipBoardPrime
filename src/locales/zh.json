@@ -131,12 +131,16 @@
     "changeLocationMsg": "确定要更改数据库位置并将当前数据复制到新位置吗？",
     "importDataTitle": "导入数据",
     "importDataMsg": "所选备份文件中的数据将被添加到您当前的数据库中。是否继续？",
-    "deleteAllMatching": "永久删除此视图中的全部 {{count}} 项（包括置顶项）？",
-    "deleteSelectedTitle": "删除所选项目",
-    "deleteSelectedNotes": "永久删除选中的 {{count}} 条笔记吗？ 已选中的置顶项也会被删除。",
-    "deleteSelectedMsg": "您确定要删除剪贴板历史记录中选定的 {{count}} 个项目吗？ 已选中的置顶项也会被删除。"
+    "deleteSelectedTitle": "删除所选项目"
   },
   "selection": {
+    "acrossPages": "已跨页选择 {{count}} 项",
+    "selectedTotal": "已选择 {{count}} 项",
+    "keepPinned": "保留置顶项（{{count}}）",
+    "keepFavorites": "保留收藏项（{{count}}）",
+    "deleteCount": "删除 {{count}} 项",
+    "undo": "撤销",
+    "restored": "已恢复 {{count}} 项",
     "selectedCount": "已选择 {{count}} 项"
   },
   "date": {
@@ -559,6 +563,14 @@
     "delete": "删除"
   },
   "nativeDialog": {
+    "storageTitle": "安全存储错误",
+    "storageMessage": "无法解锁加密密钥。ClipBoardPrime 将关闭。",
+    "locationTitle": "数据位置不可用",
+    "locationMessage": "无法打开所选文件夹。数据将暂时保存在 AppData 中。请在设置中重新选择数据位置。",
+    "databaseTitle": "数据库错误",
+    "databaseMessage": "无法初始化数据库。ClipBoardPrime 将关闭。",
+    "criticalTitle": "严重错误",
+    "criticalMessage": "发生意外错误。ClipBoardPrime 将关闭。",
     "selectDataLocationTitle": "选择数据位置",
     "selectFolderButton": "选择此文件夹",
     "exportBackupTitle": "导出加密备份",

@@ -34,6 +34,8 @@ const ALLOWED_INVOKE_CHANNELS = [
   'get-notes',
   'save-note',
   'delete-note',
+  'preview-batch',
+  'undo-batch',
   'delete-notes-batch',
   'toggle-favorite-note',
   'toggle-pin-note',
@@ -112,7 +114,7 @@ contextBridge.exposeInMainWorld('api', {
   // ── Clipboard ──────────────────────────────────────────────
   getClipboardHistory: (params) => safeInvoke('get-clipboard-history', params),
   deleteClipboardItem: (id) => safeInvoke('delete-clipboard-item', id),
-  deleteClipboardItemsBatch: (ids) => safeInvoke('delete-clipboard-items-batch', ids),
+  deleteClipboardItemsBatch: (ids, options) => safeInvoke('delete-clipboard-items-batch', ids, options),
   clearClipboardHistory: () => safeInvoke('clear-clipboard-history'),
   togglePinClipboard: (id) => safeInvoke('toggle-pin-clipboard', id),
   toggleFavoriteClipboard: (id) => safeInvoke('toggle-favorite-clipboard', id),
@@ -138,7 +140,9 @@ contextBridge.exposeInMainWorld('api', {
   // ── Notes ──────────────────────────────────────────────────
   getNotes: (params) => safeInvoke('get-notes', params),
   saveNote: (note) => safeInvoke('save-note', note),
-  deleteNotesBatch: (ids) => safeInvoke('delete-notes-batch', ids),
+  previewBatch: (panel, ids) => safeInvoke('preview-batch', panel, ids),
+  undoBatch: token => safeInvoke('undo-batch', token),
+  deleteNotesBatch: (ids, options) => safeInvoke('delete-notes-batch', ids, options),
   deleteNote: (id) => safeInvoke('delete-note', id),
   toggleFavoriteNote: (id) => safeInvoke('toggle-favorite-note', id),
   togglePinNote: (id) => safeInvoke('toggle-pin-note', id),

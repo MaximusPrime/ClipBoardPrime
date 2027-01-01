@@ -3071,6 +3071,30 @@ body.is-resizing-preview * {
   color: var(--text-muted);
 }
 
+.batch-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  text-align: left;
+}
+
+.batch-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  accent-color: var(--accent-primary);
+}
+
+.batch-undo button {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .confirm-actions {
   display: flex;
   gap: 8px;

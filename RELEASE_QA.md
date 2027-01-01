@@ -1,3 +1,17 @@
+# ClipBoardPrime 1.0.10 release verification
+
+Windows x64 · 2027-01-01
+
+- 94 tests passed, including native notifications in four languages, protection checks and timed image recovery. Syntax checks passed for 24 JavaScript files.
+- Electron passed at 100% scaling, including both panels, overlapping protections, zero eligible items, undo and selection across pages. At desktop scaling, a cursor positioning assertion intermittently differed by one pixel.
+- Update handoff from v1.0.9 passed with portable and installer fixtures. The packaged helper matched the compiled helper.
+- Both unsigned EXE archives passed NanaZip integrity checks. [SHA-256](RELEASE_NOTES_v1.0.10.md#sha-256)
+- The product website passed Astro checks and the static build.
+
+Live installation, UAC, SmartScreen and actual notification display in Windows were not exercised.
+
+---
+
 # ClipBoardPrime 1.0.9 release verification
 
 Windows x64 · 2027-01-01

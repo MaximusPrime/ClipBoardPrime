@@ -131,12 +131,16 @@
     "changeLocationMsg": "Veritabanı konumunu değiştirmek ve mevcut verilerinizi yeni konuma kopyalamak istediğinize emin misiniz?",
     "importDataTitle": "Veriyi İçe Aktar",
     "importDataMsg": "Seçilen yedek dosyasındaki veriler mevcut veritabanınıza eklenecektir. Devam etmek istiyor musunuz?",
-    "deleteAllMatching": "Bu görünümdeki {{count}} öğenin tamamı kalıcı olarak silinsin mi? Sabitlenenler de silinir.",
-    "deleteSelectedTitle": "Seçilen Öğeleri Sil",
-    "deleteSelectedNotes": "Seçilen {{count}} not kalıcı olarak silinsin mi? Seçili sabitler de silinir.",
-    "deleteSelectedMsg": "Seçilen {{count}} pano geçmişi öğesini silmek istediğinize emin misiniz? Seçili sabitler de silinir."
+    "deleteSelectedTitle": "Seçilen Öğeleri Sil"
   },
   "selection": {
+    "acrossPages": "Tüm sayfalarda {{count}} kayıt seçildi",
+    "selectedTotal": "{{count}} kayıt seçildi",
+    "keepPinned": "Sabitlenenleri koru ({{count}})",
+    "keepFavorites": "Favorileri koru ({{count}})",
+    "deleteCount": "{{count}} kaydı sil",
+    "undo": "Geri Al",
+    "restored": "{{count}} kayıt geri yüklendi",
     "selectedCount": "{{count}} öğe seçildi"
   },
   "date": {
@@ -559,6 +563,14 @@
     "delete": "Sil"
   },
   "nativeDialog": {
+    "storageTitle": "Güvenli depolama hatası",
+    "storageMessage": "Şifreleme anahtarı açılamadı. ClipBoardPrime kapatılacak.",
+    "locationTitle": "Veri konumu açılamadı",
+    "locationMessage": "Seçili konum açılamadı. Veriler geçici olarak AppData klasörüne kaydedilecek. Ayarlar’dan veri konumunu yeniden seçin.",
+    "databaseTitle": "Veritabanı hatası",
+    "databaseMessage": "Veritabanı başlatılamadı. ClipBoardPrime kapatılacak.",
+    "criticalTitle": "Kritik hata",
+    "criticalMessage": "Beklenmeyen bir hata oluştu. ClipBoardPrime kapatılacak.",
     "selectDataLocationTitle": "Veri Konumu Seçin",
     "selectFolderButton": "Bu Klasörü Seç",
     "exportBackupTitle": "Şifreli Yedeği Dışa Aktar",

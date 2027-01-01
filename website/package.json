@@ -1,7 +1,7 @@
 {
   "name": "clipboardprime-website",
   "type": "module",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

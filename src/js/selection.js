@@ -55,7 +55,7 @@ function createPanelSelection(panel, reload, fetchIds) {
     const count = selected.size;
     const plural = count !== 1 && ['en', 'pt-BR'].includes(window.i18n.getLanguage());
     get('selected-count').textContent = window.i18n.t(
-      plural ? 'selection.selectedCount_plural' : 'selection.selectedCount', { count });
+      acrossPages ? 'selection.acrossPages' : plural ? 'selection.selectedCount_plural' : 'selection.selectedCount', { count });
     all.checked = count > 0 && count === (total ?? visible.size);
     all.indeterminate = count > 0 && !all.checked;
     all.disabled = removeAll.disabled = !visible.size || pending;
@@ -125,6 +125,42 @@ function createPanelSelection(panel, reload, fetchIds) {
     sync();
   }
 
+  function showUndo({ deleted, token, expiresAt }) {
+    const toast = document.createElement('div');
+    toast.className = 'toast batch-undo';
+    const status = document.createElement('span');
+    status.setAttribute('role', 'status');
+    status.textContent = window.i18n.t(deleted === 1 ? 'toast.itemDeletedCount' : 'toast.itemsDeleted', { count: deleted });
+    const button = document.createElement('button');
+    button.className = 'btn btn-primary';
+    const label = window.i18n.t('selection.undo');
+    button.setAttribute('aria-label', label);
+    toast.append(status, button);
+    document.getElementById('toast-container').append(toast);
+    function tick() {
+      const seconds = Math.ceil((expiresAt - Date.now()) / 1000);
+      if (seconds <= 0) {
+        clearInterval(timer);
+        toast.remove();
+      } else button.textContent = label + ' (' + seconds + ')';
+    }
+    const timer = setInterval(tick, 200);
+    tick();
+    button.onclick = async () => {
+      button.disabled = true;
+      clearInterval(timer);
+      toast.remove();
+      try {
+        const result = await window.api.undoBatch(token);
+        if (!result?.success) throw new Error(result?.error);
+        await reload();
+        Utils.showToast(window.i18n.t('selection.restored', { count: result.data }), 'info');
+      } catch {
+        Utils.showToast(window.i18n.t('toast.genericError'), 'error');
+      }
+    };
+  }
+
   async function deleteSelected(everything = false) {
     if (pending || !active || (!everything && !selected.size)) return;
     const request = ++revision;
@@ -135,17 +171,57 @@ function createPanelSelection(panel, reload, fetchIds) {
         ? (fetchIds ? await fetchIds() : cards().map(row => Number(row.dataset.id)))
         : Array.from(selected, Number);
       if (request !== revision || !ids.length) return;
+      const preview = await window.api.previewBatch(panel, ids);
+      if (!preview?.success) throw new Error(preview?.error);
+      const rows = preview.data;
+      if (request !== revision || !rows.length) return;
+      const options = { keepPinned: true, keepFavorites: true };
+      const t = (key, count) => window.i18n.t('selection.' + key, { count });
+      const scope = everything || acrossPages || all.checked ? 'acrossPages' : 'selectedTotal';
+      let targets = [];
       const confirmed = await window.App.confirm(
-        window.i18n.t(everything ? 'btn.deleteAll' : 'confirm.deleteSelectedTitle'),
-        window.i18n.t(everything ? 'confirm.deleteAllMatching' : (notes ? 'confirm.deleteSelectedNotes' : 'confirm.deleteSelectedMsg'),
-          { count: ids.length }), Utils.Icons.trash);
-      if (!confirmed) return;
+        window.i18n.t('confirm.deleteSelectedTitle') + ' · ' + window.i18n.t('nav.' + panel + 'Short'), t(scope, rows.length), Utils.Icons.trash,
+        (summary, ok) => {
+          const controls = document.createElement('div');
+          controls.className = 'batch-options';
+          const original = ok.textContent;
+          const aria = ok.getAttribute('aria-label');
+          function update() {
+            targets = rows.filter(row => !(options.keepPinned && row.is_pinned)
+              && !(options.keepFavorites && row.is_favorite)).map(row => row.id);
+            ok.disabled = targets.length === 0;
+            ok.textContent = t('deleteCount', targets.length);
+            ok.setAttribute('aria-label', ok.textContent);
+          }
+          for (const [key, field] of [['keepPinned', 'is_pinned'], ['keepFavorites', 'is_favorite']]) {
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.name = key;
+            input.checked = true;
+            input.onchange = () => {
+              options[key] = input.checked;
+              update();
+            };
+            label.append(input, t(key, rows.filter(row => row[field]).length));
+            controls.append(label);
+          }
+          summary.after(controls);
+          update();
+          return () => {
+            controls.remove();
+            ok.disabled = false;
+            ok.textContent = original;
+            ok.setAttribute('aria-label', aria || original);
+          };
+        });
+      if (!confirmed || !targets.length || request !== revision) return;
       const result = notes
-        ? await window.api.deleteNotesBatch(ids)
-        : await window.api.deleteClipboardItemsBatch(ids);
+        ? await window.api.deleteNotesBatch(targets, options)
+        : await window.api.deleteClipboardItemsBatch(targets, options);
       if (!result?.success) throw new Error(result?.error);
       setActive(false);
-      Utils.showToast(window.i18n.t(result.data.deleted === 1 ? 'toast.itemDeletedCount' : 'toast.itemsDeleted', { count: result.data.deleted }), 'info');
+      showUndo(result.data);
       await reload();
     } catch (error) {
       console.error('Batch delete failed', error);

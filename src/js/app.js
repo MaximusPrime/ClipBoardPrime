@@ -439,14 +439,18 @@ const App = (() => {
    * @param {string} icon - Emoji ikon
    * @returns {Promise<boolean>} Kullanıcı onayı
    */
-  function confirm(title, message, icon = null) {
+  function confirm(title, message, icon = null, setup = null) {
     return new Promise((resolve) => {
       // Eğer zaten açık bir onay varsa eskisini iptal et
       if (confirmResolve) {
         confirmResolve(false);
       }
       
-      confirmResolve = resolve;
+      const cleanup = setup?.(elements.confirmSub, elements.confirmOkBtn);
+      confirmResolve = value => {
+        cleanup?.();
+        resolve(value);
+      };
       
       elements.confirmMessage.textContent = title;
       elements.confirmSub.textContent = message;

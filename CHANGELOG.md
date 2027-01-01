@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.10](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...v1.0.10) - 2027-01-01
+
+### Changed
+
+- **Review bulk deletions** in Clipboard and Notes. Select All covers every page matching the current filters. The dialog shows how many items are selected and updates the delete button as you change the protection options.
+- **Keep pinned items and favorites** by default. Each bulk deletion starts with both options checked. An item in both groups stays protected until you clear both boxes. Automatic expiration settings are unchanged.
+- **Undo for 10 seconds** after a bulk deletion, including images. Use the countdown button before it expires. Quitting the app or moving the database ends the undo window.
+- **Windows messages** now use the same English, Turkish, Brazilian Portuguese and Simplified Chinese translations as the app. Startup errors can use the Windows language before settings are available.
+
 ## [1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.8...v1.0.9) - 2027-01-01
 
 ### Changed

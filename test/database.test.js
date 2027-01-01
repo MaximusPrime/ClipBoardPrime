@@ -440,3 +440,47 @@ test('Tümü ve kategori sıraları yeniden açıldığında birbirinden bağım
     cleanup(directory);
   }
 });
+
+test('batch protection rechecks flags and rolls back stale selections', () => {
+  const directory = createDatabase();
+  try {
+    const ids = ['A', 'B'].map(content => db.addNote({ content }).id);
+    db.togglePinNote(ids[0]);
+    db.toggleFavoriteNote(ids[0]);
+    const preview = db.previewBatch('notes', ids);
+    assert.deepEqual(preview.find(item => item.id === ids[0]), { id: ids[0], is_pinned: 1, is_favorite: 1 });
+    assert.throws(() => db.deleteWithUndo('notes', ids, { keepPinned: false }), /Selection changed/);
+    assert.ok(db.getNoteById(ids[1]));
+    const batch = db.deleteWithUndo('notes', ids, { keepPinned: false, keepFavorites: false });
+    assert.equal(batch.deleted, 2);
+    assert.equal(db.undoBatch(batch.token), 2);
+    assert.equal(db.getNoteById(ids[0]).is_pinned, 1);
+    assert.equal(db.getNoteById(ids[0]).is_favorite, 1);
+    assert.throws(() => db.undoBatch(batch.token), /expired/);
+  } finally {
+    cleanup(directory);
+  }
+});
+
+test('image cleanup waits ten seconds and respects undo', t => {
+  const directory = createDatabase();
+  try {
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+    const image = path.join(directory, 'undo.png');
+    fs.writeFileSync(image, 'test');
+    const clip = db.addClipboardItem({ content: 'undo', content_type: 'image', image_path: image });
+    const first = db.deleteWithUndo('clipboard', [clip.id]);
+    t.mock.timers.tick(9999);
+    assert.ok(fs.existsSync(image));
+    db.undoBatch(first.token);
+    t.mock.timers.tick(1);
+    assert.equal(db.getClipboardItemById(clip.id).image_path, image);
+    assert.ok(fs.existsSync(image));
+    const second = db.deleteWithUndo('clipboard', [clip.id]);
+    t.mock.timers.tick(10000);
+    assert.throws(() => db.undoBatch(second.token), /expired/);
+    assert.ok(!fs.existsSync(image));
+  } finally {
+    cleanup(directory);
+  }
+});
