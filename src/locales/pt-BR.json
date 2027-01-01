@@ -427,7 +427,7 @@
 	"updates": {
 		"check": "Verificar atualizações",
 		"open": "Ver no GitHub",
-		"daily": "Verificar diariamente e avisar sobre novas versões",
+		"daily": "Verificar ao iniciar e diariamente e avisar sobre novas versões",
 		"install": "Atualizar e reiniciar",
 		"downloading": "Baixando · {{percent}}%",
 		"verifying": "Verificando o pacote…",
@@ -440,7 +440,7 @@
 		"available": "Nova versão disponível · {{version}}",
 		"last": "Última verificação bem-sucedida · {{time}}",
 		"error": "Não foi possível verificar. Tente novamente mais tarde.",
-		"current": "Você está usando a versão mais recente.",
+		"current": "Nenhuma versão mais recente foi encontrada na última verificação.",
 		"ready": "Nenhuma verificação até agora.",
 		"checking": "Verificando…"
 	},

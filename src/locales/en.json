@@ -427,7 +427,7 @@
   "updates": {
     "check": "Check for updates",
     "open": "View on GitHub",
-    "daily": "Check daily and notify me of new releases",
+    "daily": "Check at startup and daily, and notify me of new versions",
     "install": "Update and restart",
     "downloading": "Downloading · {{percent}}%",
     "verifying": "Verifying package…",
@@ -440,7 +440,7 @@
     "available": "New version available · {{version}}",
     "last": "Last successful check · {{time}}",
     "error": "Could not check for updates. Please try again later.",
-    "current": "You’re up to date.",
+    "current": "No newer version was found at the last check.",
     "ready": "No checks yet.",
     "checking": "Checking…"
   },

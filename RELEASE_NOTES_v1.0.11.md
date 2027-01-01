@@ -55,8 +55,8 @@ For v1.0.6 or earlier, back up your data and exit from the system tray before up
 Both Windows packages are unsigned. Windows SmartScreen may display a warning.
 
 ```text
-EAD7CDC444F01D2A6DC02E9451BB6D07BB2BC3DF244755FF7F4B6C32C0A6C398  ClipBoardPrime.Portable.1.0.11.exe
-E6BA6CDA1F80C775E60C3241013DE8BAC96E8A54EDD04DD3B04856D687D5E706  ClipBoardPrime.Setup.Recommended.1.0.11.exe
+722129CFBC169D9FD3FD54587D45A321B7E3B1E5F0C3458462F79AE95B8A6001  ClipBoardPrime.Portable.1.0.11.exe
+FA7FDF50D6148B4008E7F6AEF042269871EBD59BC3D94AB7794C98F5DBBE5ABB  ClipBoardPrime.Setup.Recommended.1.0.11.exe
 ```
 
 [All changes since v1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...v1.0.11)

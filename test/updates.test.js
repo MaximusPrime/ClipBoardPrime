@@ -27,7 +27,7 @@ test('daily checks require consent, survive restarts and notify once per release
   const updates = open();
   await updates.check();
   assert.equal(calls, 0);
-  updates.setDaily(true);
+  await updates.setDaily(true);
   await Promise.all([updates.check(), updates.check()]);
   await open().check();
   assert.equal(calls, 1);
@@ -38,7 +38,7 @@ test('daily checks require consent, survive restarts and notify once per release
   clock += 86400000;
   await open().check();
   assert.deepEqual(alerts, ['v1.0.7', 'v1.0.8']);
-  updates.setDaily(false);
+  await updates.setDaily(false);
   clock += 86400000;
   await open().check();
   assert.equal(calls, 3);
@@ -46,7 +46,7 @@ test('daily checks require consent, survive restarts and notify once per release
 
 test('manual checks work offline without reporting a false current version', async t => {
   const updates = createUpdates(fixture(t), '1.0.6', assert.fail, async () => { throw Error('offline'); });
-  const result = await updates.check(true);
+  const result = await updates.check('manual');
   assert.ok(result.failed);
   assert.equal(result.checked, 0);
   assert.equal(result.daily, false);
@@ -72,4 +72,69 @@ test('update labels and placeholders match in every supported language', () => {
       assert.deepEqual(labels[key].match(/{{\w+}}/g), text.match(/{{\w+}}/g), key);
     }
   }
+});
+
+test('enabling updates after a manual check immediately finds and announces a new release', async t => {
+  const file = fixture(t);
+  const alerts = [];
+  let tag = 'v1.0.10', calls = 0;
+  const updates = createUpdates(file, '1.0.10', v => alerts.push(v), async () => { calls++; return tag; });
+  await updates.check('manual');
+  tag = 'v1.0.11';
+  const enabling = updates.setDaily(true);
+  assert.equal(updates.status().checking, true);
+  const result = await enabling;
+  assert.equal(result.checking, false);
+  assert.equal(result.available, tag);
+  await updates.check('startup');
+  await updates.check();
+  assert.equal(calls, 2);
+  assert.deepEqual(alerts, [tag]);
+});
+
+test('daily startup bypasses old attempts and never claims an older installation is current', async t => {
+  const file = fixture(t);
+  const now = Date.now();
+  fs.writeFileSync(file, JSON.stringify({ checked: now, attempt: now, tag: 'v1.0.10', daily: true }));
+  const alerts = [];
+  let calls = 0;
+  const open = () => createUpdates(file, '1.0.10', tag => alerts.push(tag), async () => {
+    calls++;
+    return 'v1.0.11';
+  });
+  const updates = open();
+  assert.equal(updates.status().checked, 0);
+  await Promise.all([updates.check('startup'), updates.check('startup')]);
+  await open().check('startup');
+  assert.equal(calls, 2);
+  assert.deepEqual(alerts, ['v1.0.11']);
+  const upgraded = createUpdates(file, '1.0.11', assert.fail, assert.fail);
+  assert.equal(upgraded.status().checked, 0);
+  assert.equal(upgraded.status().available, null);
+  await upgraded.setDaily(false);
+  await upgraded.check('startup');
+  assert.equal(upgraded.status().failed, false);
+});
+
+test('offline automatic checks retry before the next day and can be cancelled by opting out', async t => {
+  let time = Date.now(), count = 0;
+  const updates = createUpdates(fixture(t), '1.0.10', assert.fail, async () => {
+    if (++count === 1) throw new Error('offline');
+    return 'v1.0.11';
+  }, () => time);
+  assert.equal((await updates.setDaily(true)).failed, true);
+  time += 30 * 60 * 1000;
+  const retry = updates.check();
+  await updates.setDaily(false);
+  assert.equal((await retry).available, 'v1.0.11');
+  assert.equal(count, 2);
+});
+
+test('a missing tray cannot consume the notification for a new version', async t => {
+  const file = fixture(t);
+  const open = notify => createUpdates(file, '1.0.10', notify, async () => 'v1.0.11');
+  await open(() => false).setDaily(true);
+  const alerts = [];
+  await open(tag => alerts.push(tag)).check('startup');
+  assert.deepEqual(alerts, ['v1.0.11']);
 });

@@ -426,7 +426,7 @@
   "updates": {
     "check": "检查更新",
     "open": "在 GitHub 上查看",
-    "daily": "每天检查并通知我有新版本",
+    "daily": "启动时及每天检查更新并通知我新版本",
     "install": "更新并重启",
     "downloading": "正在下载 · {{percent}}%",
     "verifying": "正在验证安装包…",
@@ -439,7 +439,7 @@
     "available": "发现新版本 · {{version}}",
     "last": "上次成功检查 · {{time}}",
     "error": "无法检查更新，请稍后重试。",
-    "current": "已是最新版本。",
+    "current": "上次检查时未发现更新的版本。",
     "ready": "尚未检查。",
     "checking": "正在检查…"
   },

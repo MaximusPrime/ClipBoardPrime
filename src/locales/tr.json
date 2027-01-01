@@ -426,7 +426,7 @@
   "updates": {
     "check": "Güncellemeleri kontrol et",
     "open": "GitHub’da aç",
-    "daily": "Her gün kontrol et ve yeni sürümü bildir",
+    "daily": "Açılışta ve her gün kontrol et, yeni sürümü bildir",
     "install": "Güncelle ve yeniden başlat",
     "downloading": "İndiriliyor · %{{percent}}",
     "verifying": "Paket doğrulanıyor…",
@@ -439,7 +439,7 @@
     "available": "Yeni sürüm mevcut · {{version}}",
     "last": "Son başarılı kontrol · {{time}}",
     "error": "Kontrol edilemedi. Daha sonra tekrar deneyin.",
-    "current": "Sürümünüz güncel.",
+    "current": "Son kontrolde daha yeni bir sürüm bulunmadı.",
     "ready": "Henüz kontrol edilmedi.",
     "checking": "Kontrol ediliyor…"
   },

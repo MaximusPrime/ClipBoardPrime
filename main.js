@@ -1262,6 +1262,16 @@ async function runE2EScenarios() {
   await mainWindow.webContents.executeJavaScript(`(async () => {
     const get = id => document.getElementById(id);
     if ((await window.api.getUpdateStatus()).daily) throw new Error('Daily checks must be opt-in');
+    const toggleDaily = async () => {
+      const toggle = get('daily-updates');
+      toggle.click();
+      for (let i = 0; i < 50 && toggle.disabled; i++) await new Promise(r => setTimeout(r, 20));
+    };
+    await toggleDaily();
+    if (!(await window.api.getUpdateStatus()).daily || !get('update-status').textContent.includes('1.0.99')) {
+      throw new Error('Daily opt-in did not refresh the update UI');
+    }
+    await toggleDaily();
     get('check-updates').click();
     for (let i = 0; i < 50 && get('check-updates').disabled; i++) await new Promise(r => setTimeout(r, 20));
     if (get('install-update').classList.contains('hidden') || !get('update-status').textContent.includes('1.0.99') || !get('update-link').dataset.url.endsWith('/v1.0.99')) {
@@ -2250,11 +2260,23 @@ function registerIPCHandlers() {
   const updates = createUpdates(path.join(app.getPath('userData'), 'updates.json'),
     app.getVersion(), (tag) => {
       const message = getTranslation('updates.available').replace('{{version}}', tag);
-      tray?.displayBalloon({ title: 'ClipBoardPrime', content: message });
+      if (isE2E || !tray || tray.isDestroyed()) return false;
+      tray.displayBalloon({ title: 'ClipBoardPrime', content: message });
+      return true;
     }, isE2E ? async () => 'v1.0.99' : undefined);
-  const checkDaily = () => updates.check().then(status => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-status', status);
-  }).catch(error => console.warn('Update check:', error.message));
+  const sendUpdateStatus = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-status', updates.status());
+  };
+  const checkDaily = async (reason = 'timer') => {
+    if (!updates.status().daily) return;
+    try {
+      const result = updates.check(reason);
+      if (!updates.status().checking) return await result;
+      sendUpdateStatus();
+      await result;
+      sendUpdateStatus();
+    } catch (error) { console.warn('Update check:', error.message); }
+  };
   let updateController;
   ipcMain.handle('open-portable-data', async () => {
     if (!isPortable || !activeDataDir) return false;
@@ -2299,14 +2321,10 @@ function registerIPCHandlers() {
     }
   });
   ipcMain.handle('update-status', () => updates.status());
-  ipcMain.handle('check-updates', () => updates.check(true));
-  ipcMain.handle('set-daily-updates', (_event, enabled) => {
-    const status = updates.setDaily(enabled);
-    if (enabled) void checkDaily();
-    return status;
-  });
+  ipcMain.handle('check-updates', () => updates.check('manual'));
+  ipcMain.handle('set-daily-updates', (_event, enabled) => updates.setDaily(enabled));
   if (!isE2E) {
-    const first = setTimeout(checkDaily, 15000);
+    const first = setTimeout(() => checkDaily('startup'), 15000);
     const timer = setInterval(checkDaily, 30 * 60 * 1000);
     app.once('before-quit', () => { clearTimeout(first); clearInterval(timer); });
   }

@@ -110,7 +110,8 @@ const SettingsPanel = (() => {
       check.classList.toggle('btn-default', Boolean(available));
       const t = window.i18n.t;
       daily.checked = result.daily;
-      status.textContent = result.failed ? t('updates.error') : result.available
+      check.disabled = result.checking;
+      status.textContent = result.checking ? t('updates.checking') : result.failed ? t('updates.error') : result.available
         ? t('updates.available', { version: result.available })
         : t(result.checked ? 'updates.current' : 'updates.ready');
       time.textContent = result.checked ? t('updates.last', {
@@ -174,9 +175,13 @@ const SettingsPanel = (() => {
     });
     daily.addEventListener('change', async () => {
       daily.disabled = true;
-      try { await window.api.setDailyUpdates(daily.checked); await refresh(); }
+      if (daily.checked) {
+        check.disabled = true;
+        status.textContent = window.i18n.t('updates.checking');
+      }
+      try { render(await window.api.setDailyUpdates(daily.checked)); }
       catch { daily.checked = !daily.checked; status.textContent = window.i18n.t('updates.error'); }
-      finally { daily.disabled = false; }
+      finally { daily.disabled = false; check.disabled = false; }
     });
     void refresh();
   }

@@ -211,7 +211,7 @@ The Windows executables are unsigned. Compare the downloaded file’s SHA-256 ha
 
 From 1.0.7 onward, open **Settings → About** and check for updates. When a newer stable release is available, click **Update and restart**. The app downloads your current edition, checks its size and SHA-256 against GitHub release metadata, closes, and restarts. Windows may ask for permission. You can cancel during download. If verification fails, the package is discarded. Use the GitHub link if installation is blocked.
 
-Daily notifications are optional and off by default. Checking for updates contacts GitHub without sending clips or notes. Checking alone never starts installation. The integrity check relies on GitHub and the release publisher. The Windows executables are unsigned.
+Automatic checks are off by default. Enabling them checks immediately, then on launch and daily while the app remains open. After a failed check, the app retries on the first half-hour timer tick at least 30 minutes later. Checking for updates contacts GitHub without sending clips or notes. Checking alone never starts installation. The integrity check relies on GitHub and the release publisher. The Windows executables are unsigned.
 
 ### Portable data and migration
 
