@@ -56,3 +56,30 @@ test('sıra numarası yoksa içerik karşılaştırması kullanılır', () => {
   watcher.check();
   assert.equal(writes, 1);
 });
+
+for (const native of [true, false]) {
+  test('duraklatılan kopyalar devam edildiğinde atlanır: ' + (native ? 'Windows' : 'imza'), () => {
+    let seq = 7;
+    let text = 'initial';
+    let reads = 0;
+    const saved = [];
+    const monitor = createClipboardMonitor(() => native ? seq : 0,
+      () => { reads++; return { text }; }, snapshot => snapshot.text, item => saved.push(item.text));
+    monitor.baseline();
+    monitor.setPaused(true);
+    const before = reads;
+    for (const copy of ['private first', 'private last']) {
+      seq++;
+      text = copy;
+      monitor.check();
+    }
+    assert.equal(reads, before);
+    monitor.setPaused(false);
+    monitor.check();
+    assert.deepEqual(saved, []);
+    seq++;
+    text = 'public';
+    monitor.check();
+    assert.deepEqual(saved, ['public']);
+  });
+}

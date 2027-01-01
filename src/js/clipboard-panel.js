@@ -46,8 +46,6 @@ const ClipboardPanel = (() => {
   const limit = 50;
   const PREVIEW_MIN_WIDTH = 300;
   const PREVIEW_MIN_HEIGHT = 200;
-  /** Varsayılan (kompakt) önizleme üst genişlik — büyütünce neredeyse tam pencere */
-  const PREVIEW_COMPACT_MAX_WIDTH = 520;
 
   /**
    * Modülü başlatır ve olay dinleyicilerini tanımlar
@@ -168,7 +166,7 @@ const ClipboardPanel = (() => {
 
     // Arama Girişi
     const performSearch = Utils.debounce((query) => {
-      setSearch(query);
+      if (elements.search.value === query) setSearch(query);
     }, 250);
 
     elements.search.addEventListener('input', (e) => {
@@ -224,11 +222,13 @@ const ClipboardPanel = (() => {
     if (window.api.onWindowVisibilityChanged) {
       window.api.onWindowVisibilityChanged(({ visible }) => {
         if (visible) {
+          if (window.App.settings.clipboardRememberPosition === 'false') elements.list.scrollTop = 0;
           if (applyOpenFilter()) {
             loadHistory(false);
           }
           return;
         }
+        hideQuickPreview();
         clearSearchOnHide();
       });
     }
@@ -241,7 +241,7 @@ const ClipboardPanel = (() => {
    */
   function clearSearchOnHide() {
     const settings = window.App && window.App.settings;
-    if (!settings || settings.clearSearchOnHide !== 'true' || !searchQuery) return;
+    if (settings?.clearSearchOnHide !== 'true' || (!searchQuery && !elements.search.value)) return;
 
     elements.search.value = '';
     elements.searchClear.classList.remove('visible');
@@ -287,9 +287,15 @@ const ClipboardPanel = (() => {
 
     // Mevcut scroll pozisyonunu sakla
     const savedScrollTop = elements.list.scrollTop;
+    const restorePages = !append && keepScroll ? currentPage : 1;
+    const top = elements.list.getBoundingClientRect().top;
+    const anchor = !append && keepScroll && savedScrollTop > 0
+      ? [...elements.list.querySelectorAll('.clip-item')].find(card => card.getBoundingClientRect().bottom > top)
+      : null;
+    const anchorOffset = anchor?.getBoundingClientRect().top;
 
     if (!append) {
-      currentPage = 1;
+      if (!keepScroll) currentPage = 1;
       hasMore = true;
       if (!keepScroll) selection.resetPages();
       // Yükleniyor durumunda skeleton göster (keepScroll aktifken gösterme ki titreme olmasın)
@@ -325,7 +331,16 @@ const ClipboardPanel = (() => {
       if (version !== loadVersion) return;
 
       if (response && response.success) {
-        const { items, total } = response.data;
+        const { total } = response.data;
+        const items = [...response.data.items];
+        const pages = Math.min(restorePages, Math.ceil(total / limit));
+        for (let page = 2; page <= pages; page++) {
+          const next = await window.api.getClipboardHistory({ ...params, page });
+          if (version !== loadVersion) return;
+          if (!next?.success) break;
+          items.push(...next.data.items);
+          params.page = page;
+        }
         
         currentPage = params.page;
         historyQuery = params;
@@ -341,6 +356,10 @@ const ClipboardPanel = (() => {
 
         updateCounters(total);
         renderHistory(append, keepScroll, savedScrollTop, previousLength);
+        if (anchor) {
+          const card = elements.list.querySelector(`.clip-item[data-id="${anchor.dataset.id}"]`);
+          if (card) elements.list.scrollTop += card.getBoundingClientRect().top - anchorOffset;
+        }
       } else {
         console.error('Pano geçmişi yüklenemedi:', response?.error);
         Utils.showToast(window.i18n ? window.i18n.t('toast.historyLoadFailed') : 'Pano geçmişi yüklenemedi', 'error');
@@ -1334,6 +1353,7 @@ const ClipboardPanel = (() => {
         <span>${Utils.getContentTypeIcon(item.content_type)} ${typeLabel}</span>
         <span class="clipboard-quick-preview-tools">
           <kbd title="Space">Space</kbd>
+          ${item.content_type !== 'image' && !item.is_sensitive ? `<button class="clip-action-btn" data-preview-edit type="button" aria-label="${window.i18n.t('tooltip.edit')}" data-tooltip="${window.i18n.t('tooltip.edit')}">${Utils.Icons.edit}</button>` : ''}
           ${item.content_type === 'image' ? '' : `<button class="clip-action-btn" data-preview-copy type="button" aria-label="${window.i18n ? window.i18n.t('tooltip.copy') : 'Kopyala'}">${Utils.Icons.copy}</button>`}
           <button class="clip-action-btn" data-preview-expand type="button" aria-label="${expandLabel}" data-tooltip="${expandLabel}" title="${expandLabel}">${previewExpanded ? Utils.Icons.restore : Utils.Icons.maximize}</button>
           <button class="clip-action-btn clipboard-quick-preview-close" data-preview-close type="button" aria-label="${closeLabel}" data-tooltip="${closeLabel}" title="${closeLabel}">${Utils.Icons.close}</button>
@@ -1343,6 +1363,10 @@ const ClipboardPanel = (() => {
       <div class="clipboard-quick-preview-footer">${details}</div>
       <div class="clipboard-quick-preview-resize" data-preview-resize role="separator" aria-orientation="both" aria-label="${resizeLabel}" title="${resizeLabel}"></div>
     `;
+    preview.querySelector('[data-preview-edit]')?.addEventListener('click', () => {
+      hideQuickPreview();
+      openClipEditorModal(item);
+    });
     preview.querySelector('[data-preview-open-url]')?.addEventListener('click', () => {
       window.api.openExternal(item.content);
     });
@@ -1382,7 +1406,7 @@ const ClipboardPanel = (() => {
     if (!previewElement?.classList.contains('visible')) return;
     previewPinned = true;
     previewExpanded = !previewExpanded;
-    // Fullscreen-style expand drops freeform size; restore returns to compact defaults.
+    window.api.setPreviewFullscreen(previewExpanded);
     previewCustomSize = null;
     previewElement.classList.toggle('is-expanded', previewExpanded);
     previewElement.classList.remove('is-custom-size');
@@ -1401,7 +1425,7 @@ const ClipboardPanel = (() => {
   }
 
   function startPreviewResize(event) {
-    if (!previewElement?.classList.contains('visible')) return;
+    if (previewExpanded || !previewElement?.classList.contains('visible')) return;
     previewPinned = true;
     const rect = previewElement.getBoundingClientRect();
     previewResizeState = {
@@ -1477,46 +1501,14 @@ const ClipboardPanel = (() => {
   }
 
   function positionQuickPreview(preview, owner) {
-    // Büyüt: 8px kenar; varsayılan: 12px. Her zaman ana pencere içinde kalır.
-    const margin = previewExpanded && !previewCustomSize ? 8 : 12;
+    const margin = previewExpanded ? 0 : 8;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const maxWidth = Math.max(PREVIEW_MIN_WIDTH, vw - margin * 2);
     const maxHeight = Math.max(PREVIEW_MIN_HEIGHT, vh - margin * 2);
 
-    // display:none iken scrollHeight 0/yanlış olur — ölçüm için geçici göster
-    const computedDisplay = window.getComputedStyle(preview).display;
-    const needsTempMeasure = computedDisplay === 'none';
-    if (needsTempMeasure) {
-      preview.style.visibility = 'hidden';
-      preview.style.display = 'flex';
-    }
-
-    let width;
-    let height;
-
-    if (previewCustomSize) {
-      const customMargin = 10;
-      const customMaxW = Math.max(PREVIEW_MIN_WIDTH, vw - customMargin * 2);
-      const customMaxH = Math.max(PREVIEW_MIN_HEIGHT, vh - customMargin * 2);
-      width = Math.min(customMaxW, Math.max(PREVIEW_MIN_WIDTH, previewCustomSize.width));
-      height = Math.min(customMaxH, Math.max(PREVIEW_MIN_HEIGHT, previewCustomSize.height));
-    } else if (previewExpanded) {
-      // Büyüt: ana pencereyi neredeyse doldur (kompakt ile net fark)
-      width = maxWidth;
-      height = maxHeight;
-    } else {
-      // Kompakt varsayılan: okunaklı kart boyutu; pencere küçülürse sığdır
-      width = Math.min(PREVIEW_COMPACT_MAX_WIDTH, maxWidth);
-      preview.style.minHeight = '';
-      preview.style.width = `${Math.round(width)}px`;
-      preview.style.maxWidth = `${Math.round(width)}px`;
-      preview.style.height = '';
-      preview.style.maxHeight = `${maxHeight}px`;
-      // Layout’u zorla, sonra gerçek yüksekliği oku ve sabitle (taşmayı önler)
-      void preview.offsetHeight;
-      height = Math.min(Math.max(preview.scrollHeight || PREVIEW_MIN_HEIGHT, PREVIEW_MIN_HEIGHT), maxHeight);
-    }
+    let width = previewCustomSize?.width ?? maxWidth;
+    let height = previewCustomSize?.height ?? maxHeight;
 
     // Sert clamp — asla viewport dışına çıkmasın
     width = Math.min(Math.max(PREVIEW_MIN_WIDTH, width), maxWidth);
@@ -1539,14 +1531,10 @@ const ClipboardPanel = (() => {
 
     preview.style.left = `${Math.round(left)}px`;
     preview.style.top = `${Math.round(top)}px`;
-
-    if (needsTempMeasure) {
-      preview.style.visibility = '';
-      preview.style.display = '';
-    }
   }
 
   function hideQuickPreview() {
+    if (previewExpanded) window.api.setPreviewFullscreen(false);
     clearTimeout(previewTimer);
     if (previewRelayoutRaf) {
       cancelAnimationFrame(previewRelayoutRaf);
@@ -1807,6 +1795,16 @@ const ClipboardPanel = (() => {
   // Pano Detay ve Editör Modalleri Yönetimi
   // ═══════════════════════════════════════════════════════════════
 
+  let originalClipText = '';
+  let savingClip = false;
+
+  function updateClipEditor() {
+    const value = document.getElementById('clip-edit-content').value;
+    document.getElementById('clip-edit-count').textContent =
+      value.length.toLocaleString() + ' ' + window.i18n.t('preview.characters');
+    document.getElementById('clip-edit-reset').disabled = value === originalClipText;
+  }
+
   function setupModalEventListeners() {
     const detailModal = document.getElementById('clip-detail-modal');
     const detailCloseBtn = document.getElementById('clip-detail-close-btn');
@@ -1826,6 +1824,19 @@ const ClipboardPanel = (() => {
     if (editorCloseBtn) editorCloseBtn.addEventListener('click', () => closeClipEditorModal());
     if (editorCancelBtn) editorCancelBtn.addEventListener('click', () => closeClipEditorModal());
     if (editorSaveBtn) editorSaveBtn.addEventListener('click', () => saveClipItem());
+    const content = document.getElementById('clip-edit-content');
+    content.addEventListener('input', updateClipEditor);
+    document.getElementById('clip-edit-reset').addEventListener('click', () => {
+      content.value = originalClipText;
+      updateClipEditor();
+      content.focus();
+    });
+    document.getElementById('clip-editor-modal').addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!e.repeat) saveClipItem();
+      }
+    });
     if (editorForm) {
       editorForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1916,13 +1927,24 @@ const ClipboardPanel = (() => {
     if (!editorModal || !editId || !editContent) return;
 
     editId.value = item.id;
-    editContent.value = currentText || item.content || '';
+    editContent.value = currentText ?? item.content ?? '';
+    originalClipText = editContent.value;
+    updateClipEditor();
     
     editorModal.classList.add('active');
     Utils.initFocusTrap(editorModal);
+    editContent.focus();
+    editContent.setSelectionRange(0, 0);
   }
 
-  function closeClipEditorModal() {
+  async function closeClipEditorModal(saved = false) {
+    if (!saved && savingClip) return;
+    if (!saved && document.getElementById('clip-edit-content').value !== originalClipText) {
+      const discard = await window.App.confirm(window.i18n.t('confirm.discardNoteTitle'),
+        window.i18n.t('confirm.discardNoteMsg'), Utils.Icons.edit);
+      if (!discard) return;
+    }
+    originalClipText = '';
     const editorModal = document.getElementById('clip-editor-modal');
     const editorForm = document.getElementById('clip-editor-form');
     if (editorModal) {
@@ -1938,7 +1960,7 @@ const ClipboardPanel = (() => {
     const editId = document.getElementById('clip-edit-id');
     const editContent = document.getElementById('clip-edit-content');
     
-    if (!editId || !editContent) return;
+    if (savingClip || !editId || !editContent) return;
 
     const id = parseInt(editId.value);
     const content = editContent.value;
@@ -1948,25 +1970,28 @@ const ClipboardPanel = (() => {
     }
 
     try {
+      savingClip = true;
+      editContent.readOnly = true;
       const res = await window.api.updateClipboardItem(id, content);
       if (res && res.success) {
         Utils.showToast(window.i18n ? window.i18n.t('toast.itemSaved') : 'Öğe başarıyla güncellendi', 'success');
-        closeClipEditorModal();
+        await closeClipEditorModal(true);
         
-        // Pano geçmişini listesini, pozisyonu koruyarak yeniden yükle
-        const listEl = document.getElementById('clipboard-list');
-        const scrollPos = listEl ? listEl.scrollTop : 0;
-        loadHistory(false, true, scrollPos);
+        await loadHistory(false, true);
       } else {
         Utils.showToast((window.i18n ? window.i18n.t('toast.saveFailed') : 'Kaydedilemedi') + ': ' + (res?.error || 'Bilinmeyen hata'), 'error');
       }
     } catch (err) {
       console.error(err);
       Utils.showToast(window.i18n ? window.i18n.t('toast.saveFailed') : 'Kayıt sırasında bir hata oluştu.', 'error');
+    } finally {
+      savingClip = false;
+      editContent.readOnly = false;
     }
   }
 
   return {
+    hideQuickPreview, closeClipEditorModal,
     init,
     loadHistory,
     setSearch,

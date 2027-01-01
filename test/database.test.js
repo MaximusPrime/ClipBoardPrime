@@ -250,6 +250,10 @@ test('otomatik saklama süresi sabitleri ve tercihe göre favorileri korur', () 
     assert.equal(db.cleanupExpiredHistory(), 1);
     assert.equal(db.getClipboardItemById(favorite.id), null);
     assert.ok(db.getClipboardItemById(pinned.id));
+
+    db.saveSetting('retentionKeepPinned', 'false');
+    assert.equal(db.cleanupExpiredHistory(), 1);
+    assert.equal(db.getClipboardItemById(pinned.id), null);
   } finally {
     cleanup(directory);
   }

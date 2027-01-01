@@ -214,7 +214,7 @@
         <span class="status-item" id="status-pinned"><svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="8" x2="22" y2="8"></line><line x1="12" y1="2" x2="12" y2="6"></line><path d="M12 6H8a2 2 0 0 0-2 2v2a6 6 0 0 0 6 6h2a6 6 0 0 0 6-6V8a2 2 0 0 0-2-2h-4"></path><line x1="12" y1="16" x2="12" y2="22"></line></svg> <span>-</span> <span data-i18n="status.pinned">sabitlenmiş</span></span>
       </div>
       <div class="status-right">
-        <span class="status-item"><span class="status-dot"></span> <span data-i18n="status.watching">Pano izleniyor</span></span>
+        <span class="status-item" id="monitoring-status" role="status"><span class="status-dot"></span> <span data-i18n="status.watching">Pano izleniyor</span></span>
       </div>
     </footer>
 
@@ -223,18 +223,56 @@
       <div class="modal settings-page-surface">
         <div class="modal-header">
           <h3 id="settings-title"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg> <span data-i18n="settings.title">Ayarlar</span></h3>
-          <button class="modal-close" id="settings-close-btn" aria-label="Ayarlar sayfasından çık" type="button">←</button>
+          <label class="settings-search">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="settings-search" type="search" autocomplete="off" spellcheck="false" data-i18n="[placeholder]settings.search [aria-label]settings.search" placeholder="Ayarlarda ara" aria-controls="settings-results">
+          </label>
+          <button class="modal-close" id="settings-close-btn" data-i18n="[aria-label]btn.close" type="button">✕</button>
         </div>
-        <div class="settings-tabs" role="tablist" aria-label="Ayarlar sekmeleri">
-          <button class="settings-tab active" data-tab="general" role="tab" aria-selected="true" aria-label="Genel ayarlar sekmesi" data-i18n="settings.tabGeneral">Genel</button>
-          <button class="settings-tab" data-tab="advanced" role="tab" aria-selected="false" aria-label="Gelişmiş ayarlar sekmesi" data-i18n="settings.tabAdvanced">Gelişmiş</button>
-          <button class="settings-tab" data-tab="data" role="tab" aria-selected="false" aria-label="Veri ayarları sekmesi" data-i18n="settings.tabData">Veri</button>
-          <button class="settings-tab" data-tab="about" role="tab" aria-selected="false" aria-label="Uygulama hakkında sekmesi" data-i18n="settings.tabAbout">Hakkında</button>
+        <div class="settings-navigation">
+          <button type="button" class="tab-scroll" id="settings-prev" tabindex="-1" data-i18n="[aria-label]btn.back">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <div class="settings-tabs" role="tablist" data-i18n="[aria-label]settings.title">
+            <button class="settings-tab active" id="tab-general" data-tab="general" role="tab" aria-controls="settings-general" aria-selected="true" tabindex="0" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10M10 4h4v4h-4zM14 10h4v4h-4zM6 16h4v4H6z"/></svg>
+              <span data-i18n="settings.tabGeneral">Genel</span>
+            </button>
+            <button class="settings-tab" id="tab-clipboard" data-tab="clipboard" role="tab" aria-controls="settings-clipboard" aria-selected="false" tabindex="-1" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 12h8M8 16h5"/></svg>
+              <span data-i18n="nav.clipboardShort">Pano</span>
+            </button>
+            <button class="settings-tab" id="tab-notes" data-tab="notes" role="tab" aria-controls="settings-notes" aria-selected="false" tabindex="-1" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9l-7 7v-7h7M7 8h10M7 12h4"/></svg>
+              <span data-i18n="nav.notesShort">Notlar</span>
+            </button>
+            <button class="settings-tab" id="tab-shortcuts" data-tab="shortcuts" role="tab" aria-controls="settings-shortcuts" aria-selected="false" tabindex="-1" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>
+              <span data-i18n="settings.tabShortcuts">Kısayollar</span>
+            </button>
+            <button class="settings-tab" id="tab-advanced" data-tab="advanced" role="tab" aria-controls="settings-advanced" aria-selected="false" tabindex="-1" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6ZM8 12l3 3 5-6"/></svg>
+              <span data-i18n="settings.tabAdvanced">Gelişmiş</span>
+            </button>
+            <button class="settings-tab" id="tab-data" data-tab="data" role="tab" aria-controls="settings-data" aria-selected="false" tabindex="-1" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>
+              <span data-i18n="settings.tabData">Veri</span>
+            </button>
+            <button class="settings-tab" id="tab-about" data-tab="about" role="tab" aria-controls="settings-about" aria-selected="false" tabindex="-1" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 11v5M12 7.5v.1"/></svg>
+              <span data-i18n="settings.tabAbout">Hakkında</span>
+            </button>
+          </div>
+          <button type="button" class="tab-scroll" id="settings-next" tabindex="-1" data-i18n="[aria-label]btn.next">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
         </div>
         <div class="modal-body">
-
-          <!-- General Tab -->
-          <div class="settings-section active" id="settings-general" role="tabpanel" aria-label="Genel Ayarlar">
+          <div id="settings-results" hidden>
+            <p role="status" id="settings-result-status"></p>
+            <div id="settings-matches"></div>
+          </div>
+          <div class="settings-section active" id="settings-general" role="tabpanel" aria-labelledby="tab-general">
             <div class="setting-group">
               <div class="setting-group-title" data-i18n="settings.groupAppearance">Görünüm</div>
               <div class="setting-row">
@@ -281,9 +319,8 @@
                 </div>
               </div>
             </div>
-
             <div class="setting-group">
-              <div class="setting-group-title" data-i18n="settings.groupBehavior">Davranış</div>
+              <h4 class="setting-group-title" data-i18n="settings.groupStartup">Başlangıç</h4>
               <div class="setting-row">
                 <div class="setting-label">
                   <span data-i18n="settings.autostartLabel">Windows ile Başlat</span>
@@ -294,6 +331,41 @@
                     <input type="checkbox" id="setting-autostart" aria-label="Sistem başlangıcında otomatik başlat">
                     <span class="toggle-slider"></span>
                   </label>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.workspaceOpenModeLabel">Açılış Ekranı</span>
+                  <small data-i18n="settings.workspaceOpenModeDesc">Global kısayol veya sistem tepsisinden açıldığında gösterilecek ekran</small>
+                </div>
+                <div class="setting-value">
+                  <select class="setting-select" id="setting-workspace-open-mode" aria-label="Açılış ekranı">
+                    <option value="last" data-i18n="settings.workspaceModeLast">Son görüntülenen ekran</option>
+                    <option value="clipboard" data-i18n="settings.workspaceModeClipboard">Pano</option>
+                    <option value="notes" data-i18n="settings.workspaceModeNotes">Notlar</option>
+                  </select>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.onboardingAgainLabel">Başlangıç Sihirbazı</span>
+                  <small data-i18n="settings.onboardingAgainDesc">Tanıtımı ve başlangıç tercihlerini yeniden göster; mevcut verileriniz silinmez.</small>
+                </div>
+                <div class="setting-value">
+                  <button class="btn btn-default" id="open-onboarding-btn" type="button" data-i18n="settings.onboardingAgainButton">Sihirbazı Aç</button>
+                </div>
+              </div>
+            </div>
+            <div class="setting-group">
+              <h4 class="setting-group-title" data-i18n="settings.groupWindow">Pencere ve tepsi</h4>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span id="window-profile-label" data-i18n="settings.windowProfile">Pencere modu</span>
+                  <small data-i18n="settings.windowProfileDesc">Her modun boyutu ve konumu ayrı hatırlanır.</small>
+                </div>
+                <div class="profile-picker" role="group" aria-labelledby="window-profile-label">
+                  <button type="button" data-profile="compact" data-i18n="settings.compact">Kompakt</button>
+                  <button type="button" data-profile="wide" data-i18n="settings.wide">Geniş</button>
                 </div>
               </div>
               <div class="setting-row">
@@ -322,18 +394,6 @@
               </div>
               <div class="setting-row">
                 <div class="setting-label">
-                  <span data-i18n="settings.hideAfterPasteLabel">Yapıştırdıktan Sonra Gizle</span>
-                  <small data-i18n="settings.hideAfterPasteDesc">Aktif pencereye yapıştırma tamamlanınca ClipBoardPrime'ı gizle</small>
-                </div>
-                <div class="setting-value">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-hide-after-paste" aria-label="Yapıştırma sonrasında uygulamayı gizle">
-                    <span class="toggle-slider"></span>
-                  </label>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="setting-label">
                   <span data-i18n="settings.windowOpenPositionLabel">Pencere Açılış Konumu</span>
                   <small data-i18n="settings.windowOpenPositionDesc">Uygulama penceresinin nerede açılacağını seçin</small>
                 </div>
@@ -344,85 +404,33 @@
                   </select>
                 </div>
               </div>
-              <div class="setting-row">
+              <div class="setting-row hidden" id="cursor-profile-row">
                 <div class="setting-label">
-                  <span data-i18n="settings.resetWindowLabel">Pencere Boyutu ve Konumu</span>
-                  <small data-i18n="settings.resetWindowDesc">Pencereyi varsayılan kompakt boyuta döndürüp monitörde ortalar</small>
+                  <span id="cursor-profile-label" data-i18n="settings.cursorProfile">İmleç yanında açılacak mod</span>
+                  <small data-i18n="settings.cursorProfileDesc">Seçilen boyut korunur. İmleç, kayıtlı pencere konumunu değiştirmez.</small>
                 </div>
                 <div class="setting-value">
-                  <button class="btn btn-default" id="reset-window-bounds-btn" type="button" data-i18n="settings.resetWindowButton">Varsayılana Dön</button>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="setting-label">
-                  <span data-i18n="settings.workspaceOpenModeLabel">Açılış Ekranı</span>
-                  <small data-i18n="settings.workspaceOpenModeDesc">Global kısayol veya sistem tepsisinden açıldığında gösterilecek ekran</small>
-                </div>
-                <div class="setting-value">
-                  <select class="setting-select" id="setting-workspace-open-mode" aria-label="Açılış ekranı">
-                    <option value="last" data-i18n="settings.workspaceModeLast">Son görüntülenen ekran</option>
-                    <option value="clipboard" data-i18n="settings.workspaceModeClipboard">Pano</option>
-                    <option value="notes" data-i18n="settings.workspaceModeNotes">Notlar</option>
+                  <select class="setting-select" id="setting-cursor-profile" aria-labelledby="cursor-profile-label">
+                    <option value="compact" data-i18n="settings.compact">Kompakt</option>
+                    <option value="wide" data-i18n="settings.wide">Geniş</option>
+                    <option value="last" data-i18n="settings.lastProfile">Son kullanılan</option>
                   </select>
                 </div>
               </div>
               <div class="setting-row">
                 <div class="setting-label">
-                  <span data-i18n="settings.keyboardHelpLabel">Klavye Yardım Şeridi</span>
-                  <small data-i18n="settings.keyboardHelpDesc">Pano ve not listelerinde kısayol ipuçlarını göster</small>
+                  <span data-i18n="settings.resetWindowLabel">Pencere Boyutu ve Konumu</span>
+                  <small data-i18n="settings.resetWindowDesc">Yalnızca etkin modu varsayılan boyutuna döndürür ve ekranda ortalar.</small>
                 </div>
                 <div class="setting-value">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-keyboard-help" aria-label="Klavye yardım şeridini göster">
-                    <span class="toggle-slider"></span>
-                  </label>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="setting-label">
-                  <span data-i18n="settings.shortcutLabel">Pano Kısayolu</span>
-                  <small data-i18n="settings.shortcutDesc">Uygulamayı açmak/gizlemek için global kısayol (varsayılan pano)</small>
-                </div>
-                <div class="setting-value">
-                  <input type="text" id="setting-shortcut" class="shortcut-capture-input" readonly placeholder="Kısayola bas..." data-i18n="[placeholder]settings.shortcutListening" aria-label="Pano penceresini açıp kapatmak için global klavye kısayolu">
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="setting-label">
-                  <span data-i18n="settings.notesShortcutLabel">Notlar Kısayolu</span>
-                  <small data-i18n="settings.notesShortcutDesc">Doğrudan Notlar ekranını açmak/gizlemek için global kısayol</small>
-                </div>
-                <div class="setting-value">
-                  <input type="text" id="setting-notes-shortcut" class="shortcut-capture-input" readonly placeholder="Kısayola bas..." data-i18n="[placeholder]settings.shortcutListening" aria-label="Notlar ekranını açıp kapatmak için global klavye kısayolu">
+                  <button class="btn btn-default" id="reset-window-bounds-btn" type="button" data-i18n="settings.resetWindowButton">Varsayılana Dön</button>
                 </div>
               </div>
             </div>
+          </div>
+          <div class="settings-section" id="settings-clipboard" role="tabpanel" aria-labelledby="tab-clipboard">
             <div class="setting-group">
-              <div class="setting-group-title" data-i18n="settings.groupInteraction">Etkileşim</div>
-              <div class="setting-row">
-                <div class="setting-label">
-                  <span data-i18n="settings.clearSearchOnHideLabel">Gizlenince Aramayı Temizle</span>
-                  <small data-i18n="settings.clearSearchOnHideDesc">Pencere kapandığında pano aramasını sıfırla</small>
-                </div>
-                <div class="setting-value">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-clear-search-on-hide" aria-label="Pencere gizlendiğinde pano aramasını temizle">
-                    <span class="toggle-slider"></span>
-                  </label>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="setting-label">
-                  <span data-i18n="settings.clearNotesSearchOnHideLabel">Gizlenince Not Aramasını Temizle</span>
-                  <small data-i18n="settings.clearNotesSearchOnHideDesc">Pencere gizlendiğinde not aramasını sıfırla</small>
-                </div>
-                <div class="setting-value">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-clear-notes-search-on-hide" aria-label="Pencere gizlendiğinde not aramasını temizle">
-                    <span class="toggle-slider"></span>
-                  </label>
-                </div>
-              </div>
+              <h4 class="setting-group-title" data-i18n="settings.groupResume">Açılış ve tepsiden dönüş</h4>
               <div class="setting-row">
                 <div class="setting-label">
                   <span data-i18n="settings.clipboardOpenFilterLabel">Açılış Pano Görünümü</span>
@@ -444,45 +452,29 @@
               </div>
               <div class="setting-row">
                 <div class="setting-label">
-                  <span data-i18n="settings.notesOpenFilterLabel">Açılış Not Görünümü</span>
-                  <small data-i18n="settings.notesOpenFilterDesc">Pencere açıldığında seçilecek not grubu veya özel kategori</small>
+                  <span id="clipboard-resume" data-i18n="settings.resumeLabel">Liste konumunu koru</span>
+                  <small data-i18n="settings.resumeDesc">Tepsiden dönüşte arama ve filtre aynıysa kaldığın yerden devam et.</small>
                 </div>
-                <div class="setting-value">
-                  <select class="setting-select" id="setting-notes-open-filter" aria-label="Notlar açılış filtresi">
-                    <option value="preserve" data-i18n="settings.notesOpenFilterPreserve">Son seçimi koru</option>
-                    <option value="all" data-i18n="filter.allCategories">Tümü</option>
-                    <option value="pinned" data-i18n="filter.pinned">Sabitler</option>
-                    <option value="favorites" data-i18n="filter.favorites">Favoriler</option>
-
-                  </select>
-                </div>
-              </div>
-              <div class="setting-row setting-row-stacked">
-                <div class="setting-label">
-                  <span data-i18n="settings.quickActionsLabel">Pano Kartı Hızlı İşlemleri</span>
-                  <small data-i18n="settings.quickActionsDesc">Pano kartı işlemlerini gösterin, gizleyin veya sürükleyerek sıralayın</small>
-                </div>
-                <div class="quick-action-settings" id="quick-action-settings-list">
-                  <label draggable="true" data-quick-action-row="copy"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="copy"> <span data-i18n="btn.copy">Kopyala</span></label>
-                  <label draggable="true" data-quick-action-row="pin"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="pin"> <span data-i18n="tooltip.pin">Sabitle</span></label>
-                  <label draggable="true" data-quick-action-row="favorite"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="favorite"> <span data-i18n="tooltip.favorite">Favorilere Ekle</span></label>
-                  <label draggable="true" data-quick-action-row="note"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="note"> <span data-i18n="tooltip.saveAsNote">Not Olarak Kaydet</span></label>
-                  <label draggable="true" data-quick-action-row="delete"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="delete"> <span data-i18n="btn.delete">Sil</span></label>
-                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="clipboard-remember-position" aria-labelledby="clipboard-resume">
+                  <span class="toggle-slider"></span>
+                </label>
               </div>
               <div class="setting-row">
                 <div class="setting-label">
-                  <span data-i18n="settings.spaceKeyActionLabel">Space Tuşu Davranışı</span>
-                  <small data-i18n="settings.spaceKeyActionDesc">Seçili pano veya not kartında Space ne yapsın: kopyala, önizleme/detay veya pano–notlar geçişi</small>
+                  <span data-i18n="settings.clearSearchOnHideLabel">Gizlenince Aramayı Temizle</span>
+                  <small data-i18n="settings.clearSearchOnHideDesc">Pencere kapandığında pano aramasını sıfırla</small>
                 </div>
                 <div class="setting-value">
-                  <select class="setting-select" id="setting-space-key-action" aria-label="Space tuşu davranışı">
-                    <option value="copy" data-i18n="settings.spaceKeyCopy">Panoya kopyala</option>
-                    <option value="preview" data-i18n="settings.spaceKeyPreview">Önizleme / not detayı</option>
-                    <option value="workspace" data-i18n="settings.spaceKeyWorkspace">Pano / Notlar geçişi</option>
-                  </select>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-clear-search-on-hide" aria-label="Pencere gizlendiğinde pano aramasını temizle">
+                    <span class="toggle-slider"></span>
+                  </label>
                 </div>
               </div>
+            </div>
+            <div class="setting-group">
+              <h4 class="setting-group-title" data-i18n="settings.groupInteraction">Etkileşim</h4>
               <div class="setting-row">
                 <div class="setting-label">
                   <span data-i18n="settings.clipboardClickOpensPreviewLabel">Panoda tek tıkla önizleme</span>
@@ -509,61 +501,32 @@
               </div>
               <div class="setting-row">
                 <div class="setting-label">
-                  <span data-i18n="settings.noteContentClickOpensModalLabel">Not içeriğine tıklayınca detay</span>
-                  <small data-i18n="settings.noteContentClickOpensModalDesc">Akordiyon açıkken not gövdesine tıklayınca detay açılsın. Başlığa tıklayınca daraltılır</small>
+                  <span data-i18n="settings.hideAfterPasteLabel">Yapıştırdıktan Sonra Gizle</span>
+                  <small data-i18n="settings.hideAfterPasteDesc">Aktif pencereye yapıştırma tamamlanınca ClipBoardPrime'ı gizle</small>
                 </div>
                 <div class="setting-value">
                   <label class="toggle-switch">
-                    <input type="checkbox" id="setting-note-content-click-opens-modal" aria-label="Not içeriğine tıklayınca detay" checked>
+                    <input type="checkbox" id="setting-hide-after-paste" aria-label="Yapıştırma sonrasında uygulamayı gizle">
                     <span class="toggle-slider"></span>
                   </label>
                 </div>
               </div>
-              <div class="setting-row">
+              <div class="setting-row setting-row-stacked">
                 <div class="setting-label">
-                  <span data-i18n="settings.noteDoubleClickOpensModalLabel">Başlığa çift tıkla notu aç</span>
-                  <small data-i18n="settings.noteDoubleClickOpensModalDesc">Not başlığına çift tıklayınca detay açılsın. İçerik tıkı açıksa genelde kapalı bırakın</small>
+                  <span data-i18n="settings.quickActionsLabel">Pano Kartı Hızlı İşlemleri</span>
+                  <small data-i18n="settings.quickActionsDesc">Pano kartı işlemlerini gösterin, gizleyin veya sürükleyerek sıralayın</small>
                 </div>
-                <div class="setting-value">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-note-double-click-opens-modal" aria-label="Başlığa çift tıkla notu aç">
-                    <span class="toggle-slider"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
-
-
-          <!-- Advanced Tab -->
-          <div class="settings-section" id="settings-advanced" role="tabpanel" aria-label="Gelişmiş Ayarlar">
-            <div class="setting-group">
-              <div class="setting-group-title" data-i18n="settings.groupSecurity">Güvenlik ve Yetki</div>
-              <div class="setting-row">
-                <div class="setting-label">
-                  <span data-i18n="settings.sensitiveLabel">Hassas Veri Algılama</span>
-                  <small data-i18n="settings.sensitiveDesc">Algılanan hassas içerikleri önizlemede maskele ve şifreli sakla</small>
-                </div>
-                <div class="setting-value">
-                  <label class="toggle-switch">
-                    <input type="checkbox" id="setting-sensitive" aria-label="Panodan kopyalanan hassas verileri otomatik maskele">
-                    <span class="toggle-slider"></span>
-                  </label>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="setting-label">
-                  <span data-i18n="settings.adminModeLabel">Yönetici Modu</span>
-                  <small data-i18n="settings.adminModeDesc">Zorunlu değildir. Yalnızca yönetici olarak çalışan programlara yapıştırmanız gerekiyorsa kullanın; UAC onayı ister.</small>
-                </div>
-                <div class="setting-value setting-admin-actions">
-                  <span class="setting-status" id="setting-admin-status"></span>
-                  <button class="btn btn-default" id="restart-as-admin-btn" type="button" data-i18n="settings.restartAsAdmin">Yönetici Olarak Yeniden Başlat</button>
+                <div class="quick-action-settings" id="quick-action-settings-list">
+                  <label draggable="true" data-quick-action-row="copy"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="copy"> <span data-i18n="btn.copy">Kopyala</span></label>
+                  <label draggable="true" data-quick-action-row="pin"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="pin"> <span data-i18n="tooltip.pin">Sabitle</span></label>
+                  <label draggable="true" data-quick-action-row="favorite"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="favorite"> <span data-i18n="tooltip.favorite">Favorilere Ekle</span></label>
+                  <label draggable="true" data-quick-action-row="note"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="note"> <span data-i18n="tooltip.saveAsNote">Not Olarak Kaydet</span></label>
+                  <label draggable="true" data-quick-action-row="delete"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="delete"> <span data-i18n="btn.delete">Sil</span></label>
                 </div>
               </div>
             </div>
             <div class="setting-group">
-              <div class="setting-group-title" data-i18n="settings.groupStorage">Geçmiş ve Saklama</div>
+              <h4 class="setting-group-title" data-i18n="settings.groupStorage">Geçmiş ve saklama</h4>
                 <div class="setting-row">
                   <div class="setting-label">
                     <span data-i18n="settings.historyLimitLabel">Geçmiş Limiti</span>
@@ -582,7 +545,7 @@
                 <div class="setting-row">
                   <div class="setting-label">
                     <span data-i18n="settings.retentionDaysLabel">Otomatik Saklama Süresi</span>
-                    <small data-i18n="settings.retentionDaysDesc">Süresi dolan sabitlenmemiş pano öğelerini otomatik sil</small>
+                    <small data-i18n="settings.retentionDaysDesc">Süresi dolan pano öğelerini otomatik sil</small>
                   </div>
                   <div class="setting-value">
                     <select class="setting-select" id="setting-retention-days" aria-label="Otomatik saklama süresi">
@@ -607,11 +570,23 @@
                     </label>
                   </div>
                 </div>
-                <div class="setting-row setting-row-stacked">
+                <div class="setting-row">
                   <div class="setting-label">
-                    <span data-i18n="settings.retentionTypesLabel">İçerik Türüne Göre Süre</span>
-                    <small data-i18n="settings.retentionTypesDesc">İsteğe bağlıdır. Seçilmeyen türler genel saklama süresini kullanır.</small>
+                    <span id="retention-keep-pinned-label" data-i18n="settings.retentionPinnedLabel">Sabitlenenleri Koru</span>
+                    <small data-i18n="settings.retentionPinnedDesc">Süresi dolan sabitlenmiş pano öğelerini sakla.</small>
                   </div>
+                  <div class="setting-value">
+                    <label class="toggle-switch">
+                      <input type="checkbox" aria-labelledby="retention-keep-pinned-label" id="setting-retention-keep-pinned">
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                </div>
+              <details class="setting-row retention-details">
+                <summary class="setting-label">
+                  <span data-i18n="settings.retentionTypesLabel">İçerik Türüne Göre Süre</span>
+                  <small data-i18n="settings.retentionTypesDesc">Seçilmeyen türler genel saklama süresini kullanır.</small>
+                </summary>
                   <div class="retention-type-settings" id="retention-type-settings">
                     <label><span data-i18n="filter.text">Metin</span><select class="setting-select" data-retention-type="text"></select></label>
                     <label><span>HTML</span><select class="setting-select" data-retention-type="html"></select></label>
@@ -620,10 +595,212 @@
                     <label><span data-i18n="filter.code">Kod</span><select class="setting-select" data-retention-type="code"></select></label>
                     <label><span data-i18n="filter.image">Görsel</span><select class="setting-select" data-retention-type="image"></select></label>
                   </div>
+              </details>
+            </div>
+          </div>
+          <div class="settings-section" id="settings-notes" role="tabpanel" aria-labelledby="tab-notes">
+            <div class="setting-group">
+              <h4 class="setting-group-title" data-i18n="settings.groupResume">Açılış ve tepsiden dönüş</h4>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.notesOpenFilterLabel">Açılış Not Görünümü</span>
+                  <small data-i18n="settings.notesOpenFilterDesc">Pencere açıldığında seçilecek not grubu veya özel kategori</small>
                 </div>
+                <div class="setting-value">
+                  <select class="setting-select" id="setting-notes-open-filter" aria-label="Notlar açılış filtresi">
+                    <option value="preserve" data-i18n="settings.notesOpenFilterPreserve">Son seçimi koru</option>
+                    <option value="all" data-i18n="filter.allCategories">Tümü</option>
+                    <option value="pinned" data-i18n="filter.pinned">Sabitler</option>
+                    <option value="favorites" data-i18n="filter.favorites">Favoriler</option>
+
+                  </select>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span id="notes-resume" data-i18n="settings.resumeLabel">Liste konumunu koru</span>
+                  <small data-i18n="settings.resumeDesc">Tepsiden dönüşte arama ve filtre aynıysa kaldığın yerden devam et.</small>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="notes-remember-position" aria-labelledby="notes-resume">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.clearNotesSearchOnHideLabel">Gizlenince Not Aramasını Temizle</span>
+                  <small data-i18n="settings.clearNotesSearchOnHideDesc">Pencere gizlendiğinde not aramasını sıfırla</small>
+                </div>
+                <div class="setting-value">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-clear-notes-search-on-hide" aria-label="Pencere gizlendiğinde not aramasını temizle">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
             </div>
             <div class="setting-group">
-              <div class="setting-group-title" data-i18n="settings.groupClipboardEngine">Pano Motoru</div>
+              <h4 class="setting-group-title" data-i18n="settings.groupInteraction">Etkileşim</h4>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.noteContentClickOpensModalLabel">Not içeriğine tıklayınca detay</span>
+                  <small data-i18n="settings.noteContentClickOpensModalDesc">Akordiyon açıkken not gövdesine tıklayınca detay açılsın. Başlığa tıklayınca daraltılır</small>
+                </div>
+                <div class="setting-value">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-note-content-click-opens-modal" aria-label="Not içeriğine tıklayınca detay" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.noteDoubleClickOpensModalLabel">Başlığa çift tıkla notu aç</span>
+                  <small data-i18n="settings.noteDoubleClickOpensModalDesc">Not başlığına çift tıklayınca detay açılsın. İçerik tıkı açıksa genelde kapalı bırakın</small>
+                </div>
+                <div class="setting-value">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-note-double-click-opens-modal" aria-label="Başlığa çift tıkla notu aç">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="setting-row setting-row-stacked">
+                <div class="setting-label">
+                  <span data-i18n="settings.notesActionsLabel">Not Kartı Hızlı İşlemleri</span>
+                  <small data-i18n="settings.notesActionsDesc">Not kartı işlemlerini gösterin, gizleyin veya sürükleyerek sıralayın</small>
+                </div>
+                <div class="quick-action-settings" id="notes-quick-action-settings-list">
+                  <label draggable="true" data-quick-action-row="copy"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="copy"> <span data-i18n="btn.copy">Kopyala</span></label>
+                  <label draggable="true" data-quick-action-row="pin"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="pin"> <span data-i18n="tooltip.pin">Sabitle</span></label>
+                  <label draggable="true" data-quick-action-row="favorite"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="favorite"> <span data-i18n="tooltip.favorite">Favorilere Ekle</span></label>
+                  <label draggable="true" data-quick-action-row="edit"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="edit"> <span data-i18n="tooltip.edit">Düzenle</span></label>
+                  <label draggable="true" data-quick-action-row="delete"><span class="quick-action-drag" aria-hidden="true">⠿</span><input type="checkbox" data-quick-action="delete"> <span data-i18n="btn.delete">Sil</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="setting-group">
+              <h4 class="setting-group-title" data-i18n="settings.groupCategories">Kategoriler</h4>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.categoriesLabel">Not kategorileri</span>
+                </div>
+                <button class="btn btn-default" type="button" id="settings-categories" data-i18n="settings.manage">Yönet</button>
+              </div>
+            </div>
+          </div>
+          <div class="settings-section" id="settings-shortcuts" role="tabpanel" aria-labelledby="tab-shortcuts">
+            <div class="setting-group">
+              <h4 class="setting-group-title" data-i18n="settings.groupGlobal">Genel kısayollar</h4>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.shortcutLabel">Pano Kısayolu</span>
+                  <small data-i18n="settings.shortcutDesc">Uygulamayı açmak/gizlemek için global kısayol (varsayılan pano)</small>
+                </div>
+                <div class="setting-value shortcut-controls">
+                  <input type="text" id="setting-shortcut" class="shortcut-capture-input" readonly placeholder="Kısayola bas..." data-i18n="[placeholder]settings.disabledShortcut" aria-label="Pano penceresini açıp kapatmak için global klavye kısayolu">
+                  <div>
+                    <button type="button" class="btn btn-ghost" data-clear data-i18n="settings.disableShortcut">Devre dışı bırak</button>
+                    <button type="button" class="btn btn-ghost" data-reset data-i18n="settings.resetShortcut">Sıfırla</button>
+                  </div>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.notesShortcutLabel">Notlar Kısayolu</span>
+                  <small data-i18n="settings.notesShortcutDesc">Doğrudan Notlar ekranını açmak/gizlemek için global kısayol</small>
+                </div>
+                <div class="setting-value shortcut-controls">
+                  <input type="text" id="setting-notes-shortcut" class="shortcut-capture-input" readonly placeholder="Kısayola bas..." data-i18n="[placeholder]settings.disabledShortcut" aria-label="Notlar ekranını açıp kapatmak için global klavye kısayolu">
+                  <div>
+                    <button type="button" class="btn btn-ghost" data-clear data-i18n="settings.disableShortcut">Devre dışı bırak</button>
+                    <button type="button" class="btn btn-ghost" data-reset data-i18n="settings.resetShortcut">Sıfırla</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="setting-group">
+              <h4 class="setting-group-title" data-i18n="settings.groupInteraction">Etkileşim</h4>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.spaceKeyActionLabel">Space Tuşu Davranışı</span>
+                  <small data-i18n="settings.spaceKeyActionDesc">Seçili pano veya not kartında Space ne yapsın: kopyala, önizleme/detay veya pano–notlar geçişi</small>
+                </div>
+                <div class="setting-value">
+                  <select class="setting-select" id="setting-space-key-action" aria-label="Space tuşu davranışı">
+                    <option value="copy" data-i18n="settings.spaceKeyCopy">Panoya kopyala</option>
+                    <option value="preview" data-i18n="settings.spaceKeyPreview">Önizleme / not detayı</option>
+                    <option value="workspace" data-i18n="settings.spaceKeyWorkspace">Pano / Notlar geçişi</option>
+                  </select>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.keyboardHelpLabel">Klavye Yardım Şeridi</span>
+                  <small data-i18n="settings.keyboardHelpDesc">Pano ve not listelerinde kısayol ipuçlarını göster</small>
+                </div>
+                <div class="setting-value">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-keyboard-help" aria-label="Klavye yardım şeridini göster">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="settings-section" id="settings-advanced" role="tabpanel" aria-labelledby="tab-advanced">
+            <div class="setting-group">
+              <h4 class="setting-group-title" data-i18n="settings.groupSecurity">Güvenlik ve yetki</h4>
+              <div class="setting-row admin-mode-row">
+                <div class="setting-label">
+                  <div class="admin-mode-heading">
+                    <span data-i18n="settings.adminModeLabel">Yönetici Modu</span>
+                    <span class="setting-status" id="setting-admin-status"></span>
+                  </div>
+                  <small data-i18n="settings.adminModeDesc">Yönetici yetkisiyle çalışan uygulamalara yapıştırmak için kullanılır.</small>
+                </div>
+                <button class="btn" id="restart-as-admin-btn" type="button" hidden data-i18n="[aria-label]settings.restartAsAdmin">
+                  <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6Z"/><path d="M12 3v18M4 11h16"/></svg>
+                  <span data-i18n="settings.restartShort">Yeniden başlat</span>
+                </button>
+              </div>
+                <div class="setting-row">
+                  <div class="setting-label">
+                    <span id="always-admin-label" data-i18n="settings.alwaysAdminLabel">Her açılışta yönetici izni iste</span>
+                    <small data-i18n="settings.alwaysAdminDesc">Windows onayını iptal ederseniz uygulama normal yetkiyle açılır.</small>
+                  </div>
+                  <div class="setting-value">
+                    <label class="toggle-switch">
+                      <input type="checkbox" aria-labelledby="always-admin-label" id="setting-always-admin">
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span data-i18n="settings.sensitiveLabel">Hassas Veri Algılama</span>
+                  <small data-i18n="settings.sensitiveDesc">Algılanan hassas içerikleri önizlemede maskele ve şifreli sakla</small>
+                </div>
+                <div class="setting-value">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-sensitive" aria-label="Panodan kopyalanan hassas verileri otomatik maskele">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="setting-group">
+              <div class="setting-group-title" data-i18n="settings.groupClipboardEngine">Pano izleme</div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span id="monitoring-label" data-i18n="settings.monitoringLabel">Panoyu izle</span>
+                  <small data-i18n="settings.monitoringDesc">Duraklatıldığında yeni kopyalar geçmişe kaydedilmez.</small>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-monitoring" aria-labelledby="monitoring-label">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
                 <div class="setting-row">
                 <div class="setting-label">
                   <span data-i18n="settings.pollIntervalLabel">Pano İzleme Aralığı</span>
@@ -639,9 +816,7 @@
               </div>
             </div>
           </div>
-
-          <!-- Data Tab -->
-          <div class="settings-section" id="settings-data" role="tabpanel" aria-label="Veri Ayarları">
+          <div class="settings-section" id="settings-data" role="tabpanel" aria-labelledby="tab-data">
             <div class="setting-group">
               <div class="setting-group-title" data-i18n="settings.groupDataLocation">Veri Konumu</div>
               <div class="setting-row setting-row-stacked">
@@ -655,9 +830,8 @@
                 </div>
               </div>
             </div>
-
             <div class="setting-group">
-              <div class="setting-group-title" data-i18n="settings.groupBackup">Yedekleme</div>
+              <h4 class="setting-group-title" data-i18n="settings.groupBackup">Yedekleme</h4>
               <div class="setting-row">
                 <div class="setting-label">
                   <span data-i18n="settings.exportLabel">Dışa Aktar</span>
@@ -676,27 +850,15 @@
                   <button class="btn btn-default" id="import-data-btn" aria-label="Dışa aktarılmış yedek dosyasından veri aktar"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> <span data-i18n="btn.import">İçe Aktar</span></button>
                 </div>
               </div>
-              <div class="setting-row">
-                <div class="setting-label">
-                  <span data-i18n="settings.onboardingAgainLabel">Başlangıç Sihirbazı</span>
-                  <small data-i18n="settings.onboardingAgainDesc">Tanıtımı ve başlangıç tercihlerini yeniden göster; mevcut verileriniz silinmez.</small>
-                </div>
-                <div class="setting-value">
-                  <button class="btn btn-default" id="open-onboarding-btn" type="button" data-i18n="settings.onboardingAgainButton">Sihirbazı Aç</button>
-                </div>
-              </div>
             </div>
-
           </div>
-
-          <!-- About Tab -->
-          <div class="settings-section" id="settings-about">
+          <div class="settings-section" id="settings-about" role="tabpanel" aria-labelledby="tab-about">
             <div class="about-container">
               <div class="about-logo">
                 <img src="../assets/maximus-prime-software.png" alt="Maximus Prime Software Logo" class="about-logo-img">
               </div>
               <h3 class="about-app-title" id="about-app-title">ClipBoardPrime</h3>
-              <p class="about-app-version" id="about-app-version">Sürüm 1.0.8</p>
+              <p class="about-app-version" id="about-app-version">Sürüm 1.0.9</p>
               
               <div class="update-card">
                 <strong id="update-status" role="status"></strong>
@@ -754,6 +916,7 @@
 
         </div>
         <div class="modal-footer settings-page-footer">
+          <small id="settings-save-status" role="status" data-i18n="settings.autoSave">Değişiklikler otomatik kaydedilir.</small>
           <button class="btn btn-default compact-dialog-action" id="settings-footer-close-btn" aria-label="Ayarlar modalını kapat" data-i18n="btn.close">Kapat</button>
         </div>
       </div>
@@ -994,7 +1157,11 @@
           <form class="note-editor-form" id="clip-editor-form">
             <input type="hidden" id="clip-edit-id">
             <div class="form-group">
-              <label for="clip-edit-content" data-i18n="clipEditor.contentLabel">Pano İçeriği</label>
+              <div class="clip-editor-tools">
+                <label for="clip-edit-content" data-i18n="clipEditor.contentLabel">Pano İçeriği</label>
+                <output id="clip-edit-count" for="clip-edit-content"></output>
+                <button class="btn btn-ghost" type="button" id="clip-edit-reset" data-i18n="settings.resetShortcut">Sıfırla</button>
+              </div>
               <textarea class="form-input form-textarea clip-editor-content" id="clip-edit-content" required placeholder="Pano içeriği..." aria-label="Pano içeriği"></textarea>
             </div>
           </form>

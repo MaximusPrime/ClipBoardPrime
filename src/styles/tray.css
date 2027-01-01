@@ -1,0 +1,56 @@
+:root {
+  --surface: #202124;
+  --text: #f0f2f5;
+  --muted: #b2bfcb;
+  --line: #3b4047;
+  --hover: #303944;
+  --accent: #8bbaff;
+  --danger: #ff929d;
+}
+:root[data-theme="light"] {
+  --surface: #fafbfc;
+  --text: #20252b;
+  --muted: #536475;
+  --line: #dce2e8;
+  --hover: #e4eef9;
+  --accent: #205cd4;
+  --danger: #b82f3c;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: 13px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  user-select: none;
+  scrollbar-width: thin;
+}
+main { padding: 5px; border: 1px solid var(--line); }
+header, button { display: flex; align-items: center; gap: 10px; padding: 0 10px; }
+header { height: 44px; font-size: 14px; font-weight: 600; }
+small, kbd, i { margin-left: auto; color: var(--muted); font: 12px "Segoe UI", sans-serif; }
+small { background: var(--hover); color: var(--accent); border-radius: 6px; padding: 3px 8px; }
+kbd { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+section::before { content: ""; display: block; margin: 5px 6px; height: 1px; background: var(--line); }
+button {
+  width: 100%;
+  min-height: 34px;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button:hover:enabled, button:focus-visible { background: var(--hover); }
+button:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+button:disabled { opacity: .5; cursor: default; }
+svg { width: 16px; height: 16px; flex: none; fill: none; color: var(--muted); stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+#clipboard svg, button[aria-pressed=true], button[aria-pressed=true] svg { color: var(--accent); }
+button[aria-pressed=true]::after { content: "✓"; margin-left: auto; font-size: 15px; }
+i { flex: 0 0 32px; border-radius: 12px; padding: 3px; background: var(--muted); }
+i::before { content: ""; display: block; background: var(--surface); width: 12px; height: 12px; border-radius: 50%; }
+[aria-checked=true] i { background: var(--accent); }
+[aria-checked=true] i::before { margin-left: auto; }
+#exit, #exit svg { color: var(--danger); }

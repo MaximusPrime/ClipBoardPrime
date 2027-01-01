@@ -25,7 +25,7 @@ const timeout = setTimeout(() => {
   child.kill();
   console.error('Electron E2E testi zaman aşımına uğradı.');
   process.exitCode = 1;
-}, 30000);
+}, process.env.CBP_RELEASE_SHOTS ? 60000 : 30000);
 
 child.stdout.on('data', (chunk) => {
   stdout += chunk.toString();
@@ -76,7 +76,7 @@ child.on('exit', (code) => {
     }
     if (code !== 0) throw new Error(`Electron ${code} koduyla kapandı.\n${stderr}`);
 
-    console.log('Electron E2E: onboarding, tema, pencere profilleri, çoklu seçim, silme ve not menüsü doğrulandı.');
+    console.log('Electron E2E: ayarlar, tepsi menüsü, imleç konumu, pencere profilleri, çoklu seçim ve not menüsü doğrulandı.');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

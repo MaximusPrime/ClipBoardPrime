@@ -129,7 +129,32 @@ const App = (() => {
   /**
    * Başlık çubuğu butonlarının mantığı
    */
+  function setupWindowProfiles() {
+    let changing = false;
+    const choices = [...document.querySelectorAll('.profile-picker button')];
+    const wide = window.matchMedia('(min-width: 769px)');
+    const mode = () => wide.matches ? 'wide' : 'compact';
+    function refresh() {
+      choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.profile === mode())));
+    }
+    async function change(target) {
+      if (target === mode() || changing) return;
+      changing = true;
+      try {
+        const result = await window.api.setWindowProfile(target);
+        if (!result?.success) Utils.showToast(window.i18n.t(result?.reason === 'screen' ? 'settings.smallDisplay' : 'toast.genericError'), 'error');
+      } finally {
+        changing = false;
+        refresh();
+      }
+    }
+    choices.forEach(button => button.addEventListener('click', () => change(button.dataset.profile)));
+    wide.addEventListener('change', refresh);
+    refresh();
+  }
+
   function setupTitleBarActions() {
+    setupWindowProfiles();
     elements.workspaceButtons.forEach((button) => button.addEventListener('click', () => {
       setWorkspaceMode(button.dataset.workspace);
     }));
@@ -244,7 +269,10 @@ const App = (() => {
           .map((id) => document.getElementById(id))
           .find((modal) => modal?.classList.contains('active'));
         if (topmost) {
-          topmost.classList.remove('active');
+          if (topmost.id === 'note-detail-modal') window.NotesPanel.closeDetailModal();
+          else if (topmost.id === 'clip-editor-modal') window.ClipboardPanel.closeClipEditorModal();
+          else if (topmost.id === 'category-manager-modal') window.NotesPanel.closeCategoryModal();
+          else topmost.classList.remove('active');
           return;
         }
         const noteEditor = document.getElementById('note-editor-modal');
@@ -286,6 +314,10 @@ const App = (() => {
 
   async function setWorkspaceMode(mode, persist = true) {
     const safeMode = mode === 'notes' ? 'notes' : 'clipboard';
+    if (safeMode !== getWorkspaceMode()) {
+      window.ClipboardPanel?.hideQuickPreview?.();
+      if (document.querySelector('#note-detail-modal.active')) window.NotesPanel.closeDetailModal();
+    }
     elements.app.classList.remove('workspace-clipboard', 'workspace-notes');
     elements.app.classList.add(`workspace-${safeMode}`);
     App.settings.workspaceMode = safeMode;

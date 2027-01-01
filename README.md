@@ -8,13 +8,13 @@
 
   Store clipboard history locally, find past content instantly, paste it into the active window, and turn frequently used items into organized notes.
 
-  [![Version](https://img.shields.io/badge/version-1.0.8-6366f1?style=flat-square)](package.json)
+  [![Version](https://img.shields.io/badge/version-1.0.9-6366f1?style=flat-square)](package.json)
   [![Electron](https://img.shields.io/badge/Electron-43-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
   [![Platform](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square&logo=windows&logoColor=white)](#system-requirements)
   [![Windows CI](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml)
   [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
 
-  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.8.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
+  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.9.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -24,7 +24,7 @@
 
 ## Overview
 
-ClipBoardPrime runs quietly in the Windows system tray and records supported clipboard content in a local SQLite database. Open its compact window with the customizable global shortcut—`Ctrl + Shift + V` by default—then switch instantly between Clipboard and Notes without resizing your workspace. Search, preview, copy, edit, pin, favorite, or paste an earlier item directly into the previously active application.
+ClipBoardPrime runs quietly in the Windows system tray and records supported clipboard content in a local SQLite database. Open the window with the customizable global shortcut—`Ctrl + Shift + V` by default—then switch instantly between Clipboard and Notes without resizing your workspace. Search, preview, copy, edit, pin, favorite, or paste an earlier item directly into the previously active application.
 
 The application is designed around three principles:
 
@@ -36,11 +36,12 @@ The application is designed around three principles:
 
 ### Clipboard history
 
+- Turn off **Monitor clipboard** in the tray menu or **Settings → Advanced** to pause capture across restarts. Windows copy and paste still work. Resuming skips the current clipboard contents.
 - Monitors text, rich HTML, URLs, email addresses, code snippets, and images.
 - Detects duplicate entries and moves reused content to the top instead of creating unnecessary copies.
 - Provides paginated history, live search, match highlighting, content filters, and date grouping.
 - Keeps every card compact and opens full selectable content through the centered Space quick preview.
-- Pin items to protect them from automatic cleanup. Mark frequently used items as favorites.
+- Choose whether pinned items and favorites survive automatic expiration in **Settings → Clipboard**.
 - Stores copied images as local PNG files with preview support.
 - Allows text-based entries to be edited and converted into notes.
 
@@ -66,7 +67,7 @@ The application is designed around three principles:
 - Create notes manually or from clipboard items. New notes start in **General**, even when another category is open. Choose a different category in the editor before saving.
 - Edit, delete, pin, favorite, search, and reorder notes.
 - Organize notes using color-coded categories and icons.
-- Preview complete clipboard entries and notes in focused, selectable detail views.
+- Open large previews for notes and clipboard items, expand to full screen and edit saved text directly from the preview.
 - Converts rich clipboard content to readable plain text before saving it as a note.
 
 ### Personalization and system integration
@@ -78,7 +79,10 @@ The application is designed around three principles:
 - Adjustable clipboard polling interval and history limit.
 - Installer and portable distribution modes.
 - Configurable data location with integrity checks and rollback protection.
-- Shared, resizable Clipboard/Notes window bounds that are remembered and recovered safely inside the active monitor.
+- Switch between **Compact** and **Wide** from the tray menu or **Settings → General**. Each mode remembers its own size and position across Clipboard and Notes.
+- Choose **Next to mouse cursor** and a preferred mode to open near the pointer without overwriting your saved position.
+- Search settings, customize card actions separately for Clipboard and Notes, and disable or reset shortcuts.
+- Optionally request administrator privileges at launch. Windows may prompt for approval.
 - Optional **Always on Top** mode plus persistent normal bounds and maximized window state.
 - Native Windows edge, corner, maximize, and Snap Layout docking from the application title bar.
 
@@ -109,7 +113,7 @@ The importer remains compatible with earlier JSON exports. New exports use the e
 
 ## Screenshots
 
-These views illustrate the layout. Toolbar controls vary by version.
+The tray menu and settings below show version 1.0.9 in English.
 
 <div align="center">
   <table>
@@ -134,9 +138,33 @@ These views illustrate the layout. Toolbar controls vary by version.
       </td>
     </tr>
     <tr>
-      <td colspan="2" align="center">
-        <strong>Clear application settings</strong><br><br>
-        <img src="screenshort/ClipBoardPrime_XXoHkKSx8F.png" alt="General settings with appearance and behavior controls" width="540">
+      <td width="50%" align="center">
+        <strong>System tray menu</strong><br><br>
+        <img src="website/public/images/screenshots/tray-menu.png" alt="Pause capture, switch modes or keep the window on top">
+      </td>
+      <td width="50%" align="center">
+        <strong>Compact and Wide modes</strong><br><br>
+        <img src="website/public/images/screenshots/window-modes.png" alt="Choose a separate mode for opening beside the pointer">
+      </td>
+    </tr>
+    <tr>
+      <td width="50%" align="center">
+        <strong>Clipboard monitoring</strong><br><br>
+        <img src="website/public/images/screenshots/monitoring.png" alt="Pause history and check the status in the bottom bar">
+      </td>
+      <td width="50%" align="center">
+        <strong>Clipboard retention</strong><br><br>
+        <img src="website/public/images/screenshots/retention.png" alt="Protect pinned items and favorites from automatic expiry">
+      </td>
+    </tr>
+    <tr>
+      <td width="50%" align="center">
+        <strong>Note card actions</strong><br><br>
+        <img src="website/public/images/screenshots/note-actions.png" alt="Choose and reorder the actions on each note">
+      </td>
+      <td width="50%" align="center">
+        <strong>Keyboard shortcuts</strong><br><br>
+        <img src="website/public/images/screenshots/shortcuts.png" alt="Customize, disable or reset shortcuts">
       </td>
     </tr>
   </table>
@@ -172,7 +200,7 @@ Download the installer or portable executable from the project’s [GitHub Relea
 | `ClipBoardPrime.Setup.Recommended.<version>.exe` | Recommended Windows installation with an optional install directory |
 | `ClipBoardPrime.Portable.<version>.exe` | Keeps application data in the adjacent `data` directory |
 
-The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.8.md#sha-256) before opening it.
+The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.9.md#sha-256) before opening it.
 
 ### Updates
 

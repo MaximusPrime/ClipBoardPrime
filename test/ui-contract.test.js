@@ -6,6 +6,31 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'utf8');
 
+test('yönetici oturumunda yeniden başlatma eylemi gizlenir, kalıcı tercih kullanılabilir kalır', async () => {
+  const source = read('src/js/settings.js');
+  const refresh = source.match(/async function refreshPrivilegeStatus\(\) \{[\s\S]*?\n  \}/)[0];
+  const elements = {
+    adminStatus: { classList: { toggle() {} } },
+    alwaysAdmin: {},
+    restartAsAdminBtn: {},
+  };
+  const data = { isAdministrator: false, canRelaunch: true };
+  const window = {
+    api: { getPrivilegeStatus: async () => ({ success: true, data }) },
+    i18n: { t: key => key },
+  };
+  const update = require('node:vm').runInNewContext('(' + refresh + ')', { elements, window });
+  for (const elevated of [false, true, false]) {
+    data.isAdministrator = elevated;
+    await update();
+    assert.equal(elements.restartAsAdminBtn.hidden, elevated);
+    assert.equal(elements.alwaysAdmin.disabled, false);
+    assert.equal(elements.adminStatus.textContent, elevated ? 'settings.adminActive' : 'settings.adminNormal');
+  }
+  assert.match(read('src/index.html'), /id="restart-as-admin-btn"[^>]* hidden/);
+  assert.match(read('src/styles/main.css'), /#restart-as-admin-btn\[hidden\][^{]*\{\s*display: none/);
+});
+
 test('statik arayüz kodu inline stil üretmez', () => {
   const sources = [
     read('src/index.html'),
@@ -108,7 +133,7 @@ test('pencere konumu çalışma alanı modunu zorla değiştirmez', () => {
 test('imleç yanında açılış seçili ekranı değiştirmeden yalnızca pencereyi konumlandırır', () => {
   const source = read('main.js');
   const positionBlock = source.match(
-    /function positionWindowForOpen\(\) \{([\s\S]*?)\n\}/
+    /function positionWindowForOpen\(explicitProfile = false\) \{([\s\S]*?)\n\}/
   );
 
   assert.ok(positionBlock, 'positionWindowForOpen fonksiyonu bulunamadı');
@@ -230,17 +255,18 @@ test('pano Devamını Gör eylemi ayrı modal yerine Space önizlemesini kullan�
   assert.match(source, /event\.key !== 'Escape' && event\.key !== ' '/);
 });
 
-test('Space hızlı önizlemesi kompakt pencerenin merkezinde konumlanır', () => {
+test('Önizleme içerik uzunluğundan bağımsız olarak büyük açılır', () => {
   const source = read('src/js/clipboard-panel.js');
   const positionBlock = source.match(
     /function positionQuickPreview\(preview, owner\) \{([\s\S]*?)\n  \}/
   );
   assert.ok(positionBlock, 'positionQuickPreview fonksiyonu bulunamadı');
-  // Pencere içinde clamp + merkez; kompakt varsayılan
   assert.match(positionBlock[1], /vw - margin - width/);
   assert.match(positionBlock[1], /vh - margin - height/);
-  assert.match(positionBlock[1], /needsTempMeasure/);
-  assert.match(positionBlock[1], /PREVIEW_COMPACT_MAX_WIDTH/);
+  assert.match(positionBlock[1], /previewExpanded \? 0 : 8/);
+  assert.doesNotMatch(positionBlock[1], /scrollHeight|COMPACT_MAX_WIDTH/);
+  assert.match(source, /setPreviewFullscreen\(previewExpanded\)/);
+  assert.match(read('src/js/notes-panel.js'), /setPreviewFullscreen\(detailExpanded\)/);
   assert.doesNotMatch(positionBlock[1], /owner\.getBoundingClientRect/);
 });
 
@@ -310,7 +336,8 @@ test('klavye kısayolları güvenli kayıt ve düzenleme alanı koruması kullan
   assert.match(main, /Önceki kısayol korundu/);
   assert.match(app, /target\.matches\('input, textarea, select'\)/);
   assert.match(app, /const closeOrder = \[/);
-  assert.match(notes, /e\.key\.toLowerCase\(\) === 'e'/);
+  assert.match(notes, /'e', 'edit'/);
+  assert.match(notes, /if \(action\) \{\s*e\.preventDefault\(\)/);
   assert.match(notes, /e\.key === 'Home' \|\| e\.key === 'End'/);
   const clipboard = read('src/js/clipboard-panel.js');
   assert.match(clipboard, /e\.key === 'Home' \|\| e\.key === 'End'/);
@@ -514,7 +541,10 @@ test('pencere konumu kapanışta güvenle saklanır ve geçici imleç konumu son
   assert.match(source, /transientWindowPosition.original.x/);
   assert.match(source, /mainWindow.on\('will-move'/);
   assert.match(source, /if \(persist\) saveWindowBoundsNow\(\)/);
-  assert.match(source, /if \(mainWindow\.isMaximized\(\) \|\| mainWindow\.isFullScreen\(\)\) return/);
+  const opening = source.match(/function positionWindowForOpen\([^)]*\) \{([\s\S]*?)\n\}/)[1];
+  assert.match(opening, /mainWindow\.isFullScreen\(\)\) return/);
+  assert.match(opening, /if \(mainWindow\.isMaximized\(\)\) return/);
+  assert.match(opening, /explicitProfile \? 'last' : db\.getSetting\('cursorWindowProfile'\)/);
 });
 
 test('her zaman üstte ayarı izinli, kalıcı ve anında uygulanır', () => {
@@ -536,29 +566,24 @@ test('aktif pencereye yapıştırma sıralı ve doğrulanmış hedefe güvenli b
   assert.doesNotMatch(source, /mshta|WScript\.Shell|SendKeys/);
 });
 
-test('günlük etkileşim tercihleri Genel, riskli ve teknik tercihler Gelişmiş sekmesindedir', () => {
+test('ayarlar yedi sekmede doğru denetimleri içerir', () => {
   const html = read('src/index.html');
-  const generalStart = html.indexOf('id="settings-general"');
-  const advancedStart = html.indexOf('id="settings-advanced"');
-  const dataStart = html.indexOf('id="settings-data"');
-  const general = html.slice(generalStart, advancedStart);
-  const advanced = html.slice(advancedStart, dataStart);
-
-  for (const id of [
-    'setting-clear-search-on-hide',
-    'setting-clipboard-open-filter',
-    'quick-action-settings-list',
-    'setting-space-key-action',
-    'setting-clipboard-double-click-paste',
-  ]) assert.match(general, new RegExp(`id="${id}"`));
-
-  for (const id of [
-    'setting-sensitive',
-    'restart-as-admin-btn',
-    'setting-history-limit',
-    'setting-retention-days',
-    'setting-poll-interval',
-  ]) assert.match(advanced, new RegExp(`id="${id}"`));
+  const panels = {
+    general: ['setting-theme', 'setting-language', 'reset-window-bounds-btn'],
+    clipboard: ['setting-clipboard-open-filter', 'quick-action-settings-list', 'setting-history-limit', 'setting-retention-days', 'setting-hide-after-paste'],
+    notes: ['setting-notes-open-filter', 'notes-quick-action-settings-list', 'settings-categories'],
+    shortcuts: ['setting-shortcut', 'setting-notes-shortcut', 'setting-space-key-action'],
+    advanced: ['setting-sensitive', 'restart-as-admin-btn', 'setting-poll-interval'],
+    data: ['change-data-location-btn', 'export-data-btn'],
+    about: ['check-updates', 'about-app-version'],
+  };
+  const sections = html.split(/<div class="settings-section(?: active)?"/).slice(1);
+  assert.equal(sections.length, 7);
+  Object.entries(panels).forEach(([key, controls], index) => {
+    assert.ok(html.includes(`aria-controls="settings-${key}"`));
+    assert.ok(sections[index].includes(`aria-labelledby="tab-${key}"`));
+    for (const id of controls) assert.ok(sections[index].includes(`id="${id}"`), id);
+  });
 });
 
 test('i18n yalnızca varsayılan İngilizce dile fallback yapar', () => {
@@ -587,4 +612,35 @@ test('seçim sayacı, silme ve not menüsü dört dilde eksiksizdir', () => {
     if (lang === 'en' || lang === 'pt-BR') counted.push(locale.selection.selectedCount_plural);
     for (const label of counted) assert.ok(label?.includes('{{count}}'), lang + ' / ' + label);
   }
+});
+
+test('kompakt ve geniş pencere boyutları ayrı tutulur ve etkin ekrana sığar', () => {
+  const { windowProfileKey, profileBounds } = require('../lib/window-profiles');
+  assert.notEqual(windowProfileKey('wide'), windowProfileKey('compact'));
+  assert.throws(() => windowProfileKey('unknown'));
+  const area = { x: -1280, y: 0, width: 1280, height: 720 };
+  const current = { x: -540, y: 0, width: 540, height: 640 };
+  assert.deepEqual(profileBounds('wide', current, area, null), { x: -1000, y: 0, width: 1000, height: 720 });
+  const saved = { x: -1230, y: 30, width: 890, height: 660 };
+  assert.deepEqual(profileBounds('wide', current, area, saved), saved);
+  assert.equal(profileBounds('compact', current, area, saved).width, 540);
+  assert.equal(profileBounds('wide', current, area, { ...saved, x: 2000 }).x, -890);
+});
+
+test('ekran düzeni değişse de profil aynı köşeye döner ve görev çubuğuna taşmaz', () => {
+  const { profileBounds } = require('../lib/window-profiles');
+  const workArea = { x: 1920, y: 0, width: 1600, height: 960 };
+  const saved = { x: 2980, y: 320, width: 540, height: 640, workArea };
+  const area = { x: -1280, y: 40, width: 1280, height: 720 };
+  assert.deepEqual(profileBounds('compact', area, area, saved), { x: -540, y: 120, width: 540, height: 640 });
+  assert.deepEqual(profileBounds('compact', workArea, workArea, saved), { x: 2980, y: 320, width: 540, height: 640 });
+});
+
+test('imleç kenarda olduğunda pencere diğer yana açılır ve yalnızca gerekirse küçülür', () => {
+  const { cursorBounds } = require('../lib/window-profiles');
+  const area = { x: -1280, y: 0, width: 1280, height: 800 };
+  const size = { width: 582, height: 612 };
+  assert.deepEqual(cursorBounds({ x: -10, y: 790 }, area, size), { x: -604, y: 166, ...size });
+  assert.deepEqual(cursorBounds({ x: -1270, y: 32 }, area, size), { x: -1258, y: 44, ...size });
+  assert.deepEqual(cursorBounds({ x: -700, y: 400 }, area, { width: 1500, height: 900 }), area);
 });

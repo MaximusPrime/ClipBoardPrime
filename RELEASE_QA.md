@@ -1,3 +1,19 @@
+# ClipBoardPrime 1.0.9 release verification
+
+Windows x64 · 2027-01-01
+
+| Check | Result |
+| --- | --- |
+| Application | 91 tests passed. Syntax checks passed for 23 JavaScript files. |
+| Electron | Isolated profile passed settings, pause and resume, tray actions, window modes, cursor placement, selection and notes scenarios. |
+| Updater | Portable and installer handoff tests passed with fixtures. Packaged helper matched the build output. |
+| Packages | 7-Zip integrity checks passed for both unsigned Windows executables. [SHA-256](RELEASE_NOTES_v1.0.9.md#sha-256) |
+| Website | Astro check and static build passed. Six English screenshots captured with an isolated profile. |
+
+The automated checks did not exercise a live Windows elevation prompt or a full upgrade of a user installation.
+
+---
+
 # ClipBoardPrime 1.0.8 release verification
 
 Windows x64 · 2026-12-31

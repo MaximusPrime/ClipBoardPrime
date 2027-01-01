@@ -11,6 +11,7 @@ const {
   ipcMain,
   clipboard,
   nativeImage,
+  nativeTheme,
   globalShortcut,
   Tray,
   Menu,
@@ -32,6 +33,10 @@ const {
   WORKSPACE_MODES,
   normalizeWorkspaceMode,
   workspaceBoundsKey,
+  WIDE_CONTENT_WIDTH,
+  windowProfileKey,
+  profileBounds,
+  cursorBounds,
   defaultWorkspaceBounds: getDefaultWorkspaceBounds,
 } = require('./lib/window-profiles');
 const {
@@ -308,16 +313,18 @@ function requireIdOrderList(value) {
 }
 
 const ALLOWED_SETTING_KEYS = new Set([
-  'theme', 'appFontSize', 'maxHistory', 'pollingInterval', 'startWithWindows',
+  'theme', 'appFontSize', 'maxHistory', 'clipboardMonitoring', 'pollingInterval', 'startWithWindows',
   'alwaysOnTop', 'windowMaximized',
   'dataLocation', 'globalShortcut', 'showPreview', 'detectSensitive',
   'blurToTray', 'language', 'leftPanelWidth', 'leftPanelWidthRatio',
   'windowBounds', 'trayBalloonShown', 'clearSearchOnHide',
   'clearNotesSearchOnHide', 'hideAfterPaste',
-  'windowOpenPosition', 'clipboardOpenFilter', 'notesOpenFilter',
+  'windowOpenPosition', 'cursorWindowProfile', 'clipboardOpenFilter', 'notesOpenFilter',
   'clipboardFilterOrder',
   'notesFilterOrder',
-  'clipboardQuickActions', 'clipboardQuickActionOrder',
+  'clipboardQuickActions', 'clipboardQuickActionOrder', 'notesQuickActions',
+  'retentionKeepPinned', 'alwaysAdmin', 'notesQuickActionOrder',
+  'clipboardRememberPosition', 'notesRememberPosition',
   'workspaceMode', 'workspaceOpenMode', 'dualWindowBounds',
   'clipboardWindowBounds', 'notesWindowBounds',
   'spaceKeyAction', 'hoverPreviewEnabled', 'hoverPreviewDelay',
@@ -547,12 +554,14 @@ protocol.registerSchemesAsPrivileged([
 // ─── Genel Değişkenler ──────────────────────────────────────
 let mainWindow = null;
 let tray = null;
+let trayPopup = null;
+let trayLabels;
 let clipboardWatcher = null;
 let historyCleanupTimer = null;
 let isQuitting = false;
 const { createClipboardMonitor } = require('./lib/clipboard-monitor');
 const monitor = createClipboardMonitor(
-  () => getClipboardSequence?.() || 0, readOsClipboardSnapshot, contentSignatureOf, importSnapshot
+  () => isE2E ? 1 : (getClipboardSequence?.() || 0), readOsClipboardSnapshot, contentSignatureOf, importSnapshot
 );
 let trayBalloonShown = false;
 // DB'nin gerçekte başlatıldığı dizin (effectiveLocation ile senkronize tutulur)
@@ -610,6 +619,17 @@ function setWindowsAutostart(enabled) {
 
 
 
+// The elevated process can start before PowerShell reports success to its parent.
+const handoff = process.argv.find(arg => /^--admin-handoff=\d+$/.test(arg));
+if (handoff && app.isPackaged && isRunningAsAdministrator()) {
+  const parent = Number(handoff.split('=')[1]);
+  const deadline = Date.now() + 8000;
+  const signal = new Int32Array(new SharedArrayBuffer(4));
+  while (Date.now() < deadline) {
+    try { process.kill(parent, 0); } catch { break; }
+    Atomics.wait(signal, 0, 0, 80);
+  }
+}
 const gotTheLock = isE2E || app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
@@ -650,7 +670,14 @@ function createWindow(runTests = isE2E) {
       db.saveSetting('workspaceMode', initialMode);
       const savedBounds = db.getSetting(workspaceBoundsKey(initialMode));
       if (savedBounds) {
-        windowBounds = { ...windowBounds, ...JSON.parse(savedBounds) };
+        const last = JSON.parse(savedBounds);
+        if (last.mode === 'compact' || last.mode === 'wide') {
+          const display = screen.getAllDisplays().find(item => item.id === last.displayId) || screen.getPrimaryDisplay();
+          windowBounds = profileBounds(last.mode, display.workArea, display.workArea, last, last.frameWidth || 0);
+        } else {
+          // Existing installations stored a single rectangle without a profile.
+          windowBounds = { ...windowBounds, ...last };
+        }
       } else {
         isFirstRun = true;
       }
@@ -785,33 +812,45 @@ function createWindow(runTests = isE2E) {
 
   // Pencere boyutu/konumu ve büyütülmüş durumu değişince kaydet.
   // İmleç yanında açma gibi geçici konumlandırmalar kullanıcının son konumunu ezmez.
+  let lastSavedState;
   const saveBounds = () => {
     if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized() || mainWindow.isFullScreen()) return;
     if (!isApplyingWorkspaceBounds) {
       try {
-        const bounds = mainWindow.isMaximized()
-          ? mainWindow.getNormalBounds()
-          : mainWindow.getBounds();
+        const maximized = mainWindow.isMaximized();
+        const current = mainWindow.getBounds();
+        const bounds = maximized ? mainWindow.getNormalBounds() : current;
         if (transientWindowPosition) {
           bounds.x = transientWindowPosition.original.x;
           bounds.y = transientWindowPosition.original.y;
-          const { original, resized } = transientWindowPosition;
-          // Frame rounding during a move must not become a new saved size.
-          if (!resized && Math.abs(bounds.width - original.width) <= 4
-              && Math.abs(bounds.height - original.height) <= 4) {
-            bounds.width = original.width;
-            bounds.height = original.height;
+          if (!transientWindowPosition.resized) {
+            bounds.width = transientWindowPosition.original.width;
+            bounds.height = transientWindowPosition.original.height;
           }
         }
-        db.saveSetting(workspaceBoundsKey(), JSON.stringify(bounds));
-        db.saveSetting('windowMaximized', String(mainWindow.isMaximized()));
+        // Fractional DPI can change the measured frame by one pixel at a temporary position.
+        const frameWidth = transientWindowPosition && !transientWindowPosition.resized
+          ? transientWindowPosition.frameWidth
+          : Math.max(0, current.width - mainWindow.getContentBounds().width);
+        const mode = bounds.width - frameWidth >= WIDE_CONTENT_WIDTH ? 'wide' : 'compact';
+        const display = screen.getDisplayMatching(bounds);
+        const state = JSON.stringify({
+          x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height,
+          mode, frameWidth, displayId: display.id, workArea: display.workArea,
+        });
+        if (lastSavedState?.state === state && lastSavedState.maximized === maximized) return;
+        db.saveWindowState(workspaceBoundsKey(), windowProfileKey(mode), state, maximized);
+        lastSavedState = { state, maximized };
       } catch (err) {
         console.error('Pencere boyutu/konumu kaydedilemedi:', err);
       }
     }
   };
   saveWindowBoundsNow = saveBounds;
-  const saveBoundsDebounced = debounce(saveBounds, 500);
+  const owner = mainWindow;
+  const saveBoundsDebounced = debounce(() => {
+    if (mainWindow === owner) saveBounds();
+  }, 500);
 
   mainWindow.on('will-resize', () => {
     if (transientWindowPosition) transientWindowPosition.resized = true;
@@ -952,58 +991,179 @@ function getTranslation(key) {
   return langFallbacks[key] || key;
 }
 
-/**
- * Updates the tray context menu language dynamically.
- */
+function setWindowProfile(mode) {
+  try {
+    const key = windowProfileKey(mode);
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isFullScreen()) {
+      return { success: false };
+    }
+    const current = mainWindow.getBounds();
+    const currentArea = screen.getDisplayMatching(current).workArea;
+    const frameWidth = Math.max(0, current.width - mainWindow.getContentBounds().width);
+    saveWindowBoundsNow();
+    let saved;
+    try { saved = JSON.parse(db.getSetting(key)); } catch { /* Fall back to default size. */ }
+    const monitor = screen.getAllDisplays().find(item => item.id === saved?.displayId);
+    const original = transientWindowPosition?.original || current;
+    let area = monitor?.workArea || screen.getDisplayMatching(original).workArea;
+    if (mode === 'wide' && area.width - frameWidth < WIDE_CONTENT_WIDTH) {
+      area = currentArea;
+      if (area.width - frameWidth < WIDE_CONTENT_WIDTH) return { success: false, reason: 'screen' };
+    }
+    const bounds = profileBounds(mode, original, area, saved, frameWidth);
+    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    if (transientWindowPosition) {
+      // Keep the temporary cursor placement separate from the remembered position.
+      transientWindowPosition.original = bounds;
+      transientWindowPosition.frameWidth = frameWidth;
+      transientWindowPosition.resized = false;
+      const { width, height } = bounds;
+      const x = Math.max(currentArea.x, Math.min(current.x, currentArea.x + currentArea.width - width));
+      const y = Math.max(currentArea.y, Math.min(current.y, currentArea.y + currentArea.height - height));
+      restoreWindowBounds({ x, y, width: Math.min(width, currentArea.width), height: Math.min(height, currentArea.height) });
+    } else {
+      restoreWindowBounds(bounds);
+    }
+    saveWindowBoundsNow();
+    return { success: true };
+  } catch (error) {
+    console.error('set-window-profile', error);
+    return { success: false };
+  }
+}
+
 function updateTrayMenu() {
-  if (!tray) return;
+  trayLabels = {
+    clipboard: getTranslation('tray.openClipboard'),
+    notes: getTranslation('tray.openNotes'),
+    compact: getTranslation('settings.compact'),
+    wide: getTranslation('settings.wide'),
+    clipboardMonitoring: getTranslation('settings.monitoringLabel'),
+    alwaysOnTop: getTranslation('settings.alwaysOnTopLabel'),
+    settings: getTranslation('tray.settings'),
+    exit: getTranslation('tray.exit'),
+  };
+  if (tray && process.platform !== 'win32') tray.setContextMenu(nativeTrayMenu(trayState()));
+}
 
-  const showLabel = getTranslation('tray.show');
-  const settingsLabel = getTranslation('tray.settings');
-  const exitLabel = getTranslation('tray.exit');
-  const clipboardLabel = getTranslation('tray.openClipboard');
-  const notesLabel = getTranslation('tray.openNotes');
-  const contextMenu = Menu.buildFromTemplate([
-    {
-      label: clipboardLabel,
-      click: () => {
-        applyWorkspaceMode('clipboard');
-        showWindow();
-      },
-    },
-    {
-      label: notesLabel,
-      click: () => {
-        applyWorkspaceMode('notes');
-        showWindow();
-      },
-    },
-    {
-      label: settingsLabel,
-      click: () => {
-        showWindow();
-        // Ayarlar sayfasını aç
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('navigate', 'settings');
-        }
-      },
-    },
+function trayState() {
+  if (!trayLabels) updateTrayMenu();
+  const theme = db.getSetting('theme');
+  const contentWidth = mainWindow.getContentBounds().width;
+  const bounds = mainWindow.getBounds();
+  const frame = Math.max(0, bounds.width - contentWidth);
+  return {
+    labels: trayLabels, version: app.getVersion(), language: db.getSetting('language') || 'en',
+    theme: theme === 'system' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : theme,
+    mode: contentWidth >= WIDE_CONTENT_WIDTH ? 'wide' : 'compact',
+    canWiden: screen.getDisplayMatching(bounds).workArea.width - frame >= WIDE_CONTENT_WIDTH,
+    fullscreen: mainWindow.isFullScreen(),
+    monitoring: !monitor.paused,
+    pinned: db.getSetting('alwaysOnTop') === 'true',
+    shortcuts: { clipboard: db.getSetting('globalShortcut'), notes: db.getSetting('notesGlobalShortcut') },
+  };
+}
+
+function runTrayAction(action) {
+  if (action === 'exit') {
+    isQuitting = true;
+    app.quit();
+    return;
+  }
+  if (action === 'clipboardMonitoring') {
+    try {
+      setClipboardMonitoring(String(monitor.paused));
+    } catch (err) {
+      dialog.showErrorBox('ClipBoardPrime', getTranslation('toast.settingFailed'));
+    }
+    return;
+  }
+  if (action === 'alwaysOnTop') {
+    const key = 'alwaysOnTop';
+    const value = String(db.getSetting(key) !== 'true');
+    db.saveSetting(key, value);
+    handleSettingChange(key, value);
+    mainWindow.webContents.send('settings-changed', { key, value });
+    return;
+  }
+  if (action === 'clipboard' || action === 'notes') applyWorkspaceMode(action);
+  if (action === 'compact' || action === 'wide') {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (trayState().mode !== action) setWindowProfile(action);
+  }
+  showWindow({ explicitProfile: action === 'compact' || action === 'wide' });
+  if (action === 'settings') mainWindow.webContents.send('navigate', 'settings');
+}
+
+function nativeTrayMenu(state) {
+  const item = (action, options = {}) => ({
+    label: state.labels[action], click: () => runTrayAction(action), ...options,
+  });
+  return Menu.buildFromTemplate([
+    item('clipboard'), item('notes'), { type: 'separator' },
+    item('compact', { type: 'radio', checked: state.mode === 'compact', enabled: !state.fullscreen }),
+    item('wide', { type: 'radio', checked: state.mode === 'wide', enabled: !state.fullscreen && state.canWiden }),
     { type: 'separator' },
-    {
-      label: exitLabel,
-      click: () => {
-        isQuitting = true;
-        app.quit();
-      },
-    },
+    item('clipboardMonitoring', { type: 'checkbox', checked: state.monitoring }),
+    item('alwaysOnTop', { type: 'checkbox', checked: state.pinned }),
+    item('settings'), { type: 'separator' }, item('exit'),
   ]);
+}
 
-  tray.setContextMenu(contextMenu);
+function openTrayPopup() {
+  if (trayPopup && !trayPopup.isDestroyed()) {
+    trayPopup.destroy();
+    return;
+  }
+  const state = trayState();
+  const fallback = () => {
+    if (tray && !isQuitting) tray.popUpContextMenu(nativeTrayMenu(state));
+  };
+  try {
+    const { createTrayPopup } = require('./lib/tray-popup');
+    const popup = createTrayPopup(state, runTrayAction, fallback);
+    trayPopup = popup;
+    popup.once('closed', () => { if (trayPopup === popup) trayPopup = null; });
+    return popup;
+  } catch (error) {
+    console.error('Tray popup:', error);
+    fallback();
+  }
 }
 
 /**
  * System tray'i oluşturur.
  */
+let normalTrayIcon;
+let pausedTrayIcon;
+
+function createPausedIcon() {
+  // NativeImage bitmaps on Windows use BGRA. Draw at double size for high DPI.
+  const size = 32;
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'logo.png')).resize({ width: size, height: size });
+  const pixels = icon.toBitmap();
+  for (let y = 12; y < size; y++) {
+    for (let x = 12; x < size; x++) {
+      const distance = Math.hypot(x - 22, y - 22);
+      if (distance > 10) continue;
+      const bar = y >= 17 && y <= 27 && ((x >= 18 && x <= 20) || (x >= 24 && x <= 26));
+      pixels.set(distance > 9 || bar ? [28, 27, 23, 255] : [35, 153, 255, 255], (y * size + x) * 4);
+    }
+  }
+  return nativeImage.createFromBitmap(pixels, { width: size, height: size });
+}
+
+function updateTrayIndicator() {
+  if (!tray) return;
+  tray.setToolTip(monitor.paused ? 'ClipBoardPrime — ' + getTranslation('status.paused') : 'ClipBoardPrime');
+  try {
+    if (monitor.paused) pausedTrayIcon ??= createPausedIcon();
+    tray.setImage(monitor.paused ? pausedTrayIcon : normalTrayIcon);
+  } catch (err) {
+    console.warn('Tray icon:', err.message);
+  }
+}
+
 function createTray() {
   const iconPath = getTrayIconPath();
   let trayIcon;
@@ -1020,9 +1180,11 @@ function createTray() {
 
   tray = new Tray(trayIcon);
   
-  tray.setToolTip('ClipBoardPrime');
+  normalTrayIcon = trayIcon;
+  updateTrayIndicator();
 
   updateTrayMenu();
+  if (process.platform === 'win32') tray.on('right-click', openTrayPopup);
 
   // Tray'e tıklayınca göster/gizle
   tray.on('click', () => {
@@ -1035,7 +1197,7 @@ function createTray() {
 // Pencere Yardımcı Fonksiyonlar
 // ═══════════════════════════════════════════════════════════════
 
-function showWindow() {
+function showWindow({ explicitProfile = false } = {}) {
   if (!mainWindow) {
     createWindow();
     return;
@@ -1046,8 +1208,9 @@ function showWindow() {
       lastActiveWindowHwnd = activeHwnd;
     }
   }
+  const opening = !mainWindow.isVisible() || mainWindow.isMinimized();
   if (mainWindow.isMinimized()) mainWindow.restore();
-  positionWindowForOpen();
+  if (opening) positionWindowForOpen(explicitProfile);
   // Windows Snap/Aero tek pencere yöneticisi olsun. Ekran dışı kalmış bir
   // konumu yalnızca pencere gizliyken, gösterilmeden hemen önce düzelt.
   if (!mainWindow.isVisible() && !mainWindow.isMaximized() && !mainWindow.isFullScreen()) {
@@ -1148,6 +1311,10 @@ async function runE2EScenarios() {
       throw new Error('Unpackaged update guard failed');
     }
   })()`);
+  await require('./scripts/settings-e2e')(mainWindow);
+  await require('./scripts/profiles-e2e')(mainWindow, openTrayPopup, BrowserWindow);
+  if (createPausedIcon().isEmpty()) throw new Error('Missing pause indicator');
+  if (process.env.CBP_RELEASE_SHOTS) await require('./scripts/release-shots')(mainWindow, openTrayPopup);
   const exerciseSelection = require('./scripts/selection-e2e');
   for (const panel of ['clipboard', 'notes']) {
     applyWorkspaceMode(panel);
@@ -1204,21 +1371,59 @@ async function runE2EScenarios() {
   db.saveSetting('windowOpenPosition', 'remember');
   positionWindowForOpen();
 
-  mainWindow.setSize(582, 612, false);
+  setWindowProfile('wide');
+  const lastWide = mainWindow.getBounds();
+  setWindowProfile('compact');
+  const testArea = screen.getDisplayMatching(mainWindow.getBounds()).workArea;
+  mainWindow.setBounds({ x: testArea.x + 32, y: testArea.y + 24, width: 582, height: 612 }, false);
   const resized = mainWindow.getBounds();
+  setClipboardMonitoring('false');
   mainWindow.hide();
   mainWindow.destroy();
   createWindow(false);
   await new Promise(resolve => mainWindow.webContents.once('did-finish-load', resolve));
   await wait(350);
   const restored = mainWindow.getBounds();
-  if (resized.width !== restored.width || resized.height !== restored.height) {
-    throw new Error(JSON.stringify({ resized, restored }));
-  }
+  const assert = require('node:assert/strict');
+  assert.deepEqual(restored, resized, 'compact position after restart');
+  assert.equal(db.getSetting('clipboardMonitoring'), 'false');
+  assert.equal(await mainWindow.webContents.executeJavaScript(
+    "document.getElementById('monitoring-status').classList.contains('paused')"), true);
+  setClipboardMonitoring('true');
+  setWindowProfile('wide');
+  assert.deepEqual(mainWindow.getBounds(), lastWide, 'wide position after restart');
+  db.saveSetting('windowOpenPosition', 'cursor');
+  positionWindowForOpen();
+  const temporary = mainWindow.getBounds();
+  assert.equal(temporary.width, resized.width, 'custom compact width at cursor');
+  assert.equal(temporary.height, resized.height, 'custom compact height at cursor');
+  db.saveSetting('cursorWindowProfile', 'wide');
+  positionWindowForOpen();
+  assert.equal(mainWindow.getBounds().width, lastWide.width, 'custom wide width at cursor');
+  db.saveSetting('cursorWindowProfile', 'compact');
+  positionWindowForOpen(true);
+  assert.equal(mainWindow.getBounds().width, lastWide.width, 'tray override');
+  db.saveSetting('cursorWindowProfile', 'last');
+  positionWindowForOpen();
+  assert.equal(mainWindow.getBounds().width, lastWide.width, 'last profile');
+  setWindowProfile('compact');
+  db.saveSetting('windowOpenPosition', 'remember');
+  positionWindowForOpen();
+  assert.deepEqual(mainWindow.getBounds(), resized, 'switch while temporarily at cursor');
   mainWindow.maximize();
   await wait(700);
   const maximizedStatePersisted = db.getSetting('windowMaximized') === 'true';
-  mainWindow.unmaximize();
+  db.saveSetting('windowOpenPosition', 'cursor');
+  db.saveSetting('cursorWindowProfile', 'last');
+  positionWindowForOpen();
+  assert.ok(mainWindow.isMaximized(), 'last mode keeps maximized window');
+  db.saveSetting('cursorWindowProfile', 'compact');
+  positionWindowForOpen();
+  await wait(120);
+  assert.ok(!mainWindow.isMaximized(), 'compact overrides maximized window');
+  assert.equal(mainWindow.getBounds().width, resized.width, 'custom size after maximize');
+  db.saveSetting('windowOpenPosition', 'remember');
+  positionWindowForOpen();
   await wait(700);
 
   applyWorkspaceMode('clipboard', {
@@ -1337,11 +1542,10 @@ function hideWindow() {
 /**
  * Applies the configured window position before the main window is shown.
  */
-function positionWindowForOpen() {
-  if (!mainWindow || mainWindow.isDestroyed() || !db.isReady()) return;
-  if (mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
+function positionWindowForOpen(explicitProfile = false) {
+  if (!mainWindow || mainWindow.isDestroyed() || !db.isReady() || mainWindow.isFullScreen()) return;
   if (db.getSetting('windowOpenPosition') !== 'cursor') {
-    if (transientWindowPosition) {
+    if (transientWindowPosition && !mainWindow.isMaximized()) {
       const { original, resized } = transientWindowPosition;
       transientWindowPosition = null;
       restoreWindowBounds(resized ? { ...mainWindow.getBounds(), x: original.x, y: original.y } : original);
@@ -1350,19 +1554,31 @@ function positionWindowForOpen() {
   }
 
   const cursor = screen.getCursorScreenPoint();
-  const display = screen.getDisplayNearestPoint(cursor);
-  const bounds = transientWindowPosition && !transientWindowPosition.resized
-    ? transientWindowPosition.original : mainWindow.getBounds();
-  const workArea = display.workArea;
-  const gap = 12;
-  const maxX = workArea.x + workArea.width - bounds.width;
-  const maxY = workArea.y + workArea.height - bounds.height;
-  const x = Math.min(Math.max(cursor.x + gap, workArea.x), maxX);
-  const y = Math.min(Math.max(cursor.y + gap, workArea.y), maxY);
+  const area = screen.getDisplayNearestPoint(cursor).workArea;
+  const preference = explicitProfile ? 'last' : db.getSetting('cursorWindowProfile');
+  if (preference === 'compact' || preference === 'wide') {
+    const content = mainWindow.getContentBounds();
+    const frame = Math.max(0, mainWindow.getBounds().width - content.width);
+    const target = area.width - frame < WIDE_CONTENT_WIDTH ? 'compact' : preference;
+    const current = content.width >= WIDE_CONTENT_WIDTH ? 'wide' : 'compact';
+    if (mainWindow.isMaximized() || target !== current) setWindowProfile(target);
+  }
+  if (mainWindow.isMaximized()) return;
 
-  transientWindowPosition ??= { original: bounds };
-  mainWindow.setPosition(Math.round(x), Math.round(y), false);
-  correctWindowSize({ ...bounds, x: Math.round(x), y: Math.round(y) });
+  const current = mainWindow.getBounds();
+  const remembered = transientWindowPosition && !transientWindowPosition.resized
+    ? transientWindowPosition.original : current;
+  const target = cursorBounds(cursor, area, remembered);
+  transientWindowPosition ??= {
+    original: current,
+    frameWidth: Math.max(0, current.width - mainWindow.getContentBounds().width),
+  };
+  if (current.width !== target.width || current.height !== target.height) {
+    restoreWindowBounds(target);
+  } else {
+    mainWindow.setPosition(target.x, target.y, false);
+    correctWindowSize(target);
+  }
 }
 
 function sameNativeWindow(first, second) {
@@ -1430,7 +1646,7 @@ function toggleWindow() {
     return;
   }
 
-  if (mainWindow.isVisible()) {
+  if (mainWindow.isVisible() && !mainWindow.isMinimized()) {
     hideWindow();
   } else {
     if (GetForegroundWindow) {
@@ -1452,7 +1668,7 @@ function toggleWindow() {
  * Clipboard izlemeyi başlatır.
  */
 function checkClipboard() {
-  if (isWritingToClipboard) return;
+  if (monitor.paused || isWritingToClipboard) return;
   try {
     monitor.check();
   } catch (err) {
@@ -1460,7 +1676,28 @@ function checkClipboard() {
   }
 }
 
+function setClipboardMonitoring(value) {
+  if (value !== 'true' && value !== 'false') throw new Error('Invalid monitoring preference');
+  const key = 'clipboardMonitoring';
+  const previous = monitor.paused;
+  monitor.setPaused(value === 'false');
+  let result;
+  try {
+    result = db.saveSetting(key, value);
+  } catch (error) {
+    monitor.setPaused(previous);
+    throw error;
+  }
+  if (monitor.paused) stopClipboardWatcher();
+  else startClipboardWatcher();
+  updateTrayIndicator();
+  if (tray && process.platform !== 'win32') updateTrayMenu();
+  mainWindow?.webContents.send('settings-changed', { key, value });
+  return result;
+}
+
 function startClipboardWatcher() {
+  if (monitor.paused || clipboardWatcher || isE2E) return;
   let interval = 500;
   try {
     if (db.isReady()) {
@@ -1508,6 +1745,7 @@ function startHistoryCleanupTimer() {
 const _blurHandlerDebounced = debounce(() => {
   try {
     if (!db.isReady()) return;
+    if (trayPopup || mainWindow?.isFocused()) return;
     if (isModalOpen || Date.now() < modalProtectionUntil) return;
 
     // Uygulama odağı kaybettiğinde, yeni odaklanılan geçerli pencereyi (örn. Tarayıcıyı) hedef pencere olarak kaydet.
@@ -1586,7 +1824,7 @@ function listenForClipboardChanges(win) {
     const hwnd = handle.length >= 8 ? handle.readBigUInt64LE(0) : handle.readUInt32LE(0);
     if (!addClipboardListener(hwnd)) throw new Error('AddClipboardFormatListener failed');
     win.hookWindowMessage(0x031D, () => { // WM_CLIPBOARDUPDATE
-      if (!isE2E) setImmediate(checkClipboard);
+      if (!isE2E && !monitor.paused) setImmediate(checkClipboard);
     });
   } catch (err) {
     console.error('Pano bildirimleri etkinleştirilemedi:', err);
@@ -1922,21 +2160,19 @@ function registerGlobalShortcuts() {
     let notesShortcut = 'Ctrl+Shift+N';
     if (db.isReady()) {
       const saved = db.getSetting('globalShortcut');
-      if (saved) shortcut = saved;
+      if (saved != null) shortcut = saved;
       const savedNotes = db.getSetting('notesGlobalShortcut');
-      if (savedNotes) notesShortcut = savedNotes;
+      if (savedNotes != null) notesShortcut = savedNotes;
     }
 
-    const registered = globalShortcut.register(shortcut, () => {
-      toggleWindow();
-    });
+    const registered = !shortcut || globalShortcut.register(shortcut, () => toggleWorkspaceShortcut('clipboard'));
     if (!registered) {
       console.warn(`Global kısayol kaydedilemedi: ${shortcut}`);
     }
 
     if (notesShortcut && normalizeAccelerator(notesShortcut) !== normalizeAccelerator(shortcut)) {
       const notesRegistered = globalShortcut.register(notesShortcut, () => {
-        toggleNotesWindow();
+        toggleWorkspaceShortcut();
       });
       if (!notesRegistered) {
         console.warn(`Notlar kısayolu kaydedilemedi: ${notesShortcut}`);
@@ -1948,79 +2184,51 @@ function registerGlobalShortcuts() {
 }
 
 /**
- * Opens (or toggles) the Notes workspace via global shortcut.
+ * Show the requested workspace, or hide it if already active.
  */
-function toggleNotesWindow() {
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    createWindow();
-    applyWorkspaceMode('notes', true);
-    showWindow();
+function toggleWorkspaceShortcut(target = 'notes') {
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+  if (Date.now() - lastBlurTime < 200) return;
+  const current = normalizeWorkspaceMode(db.getSetting('workspaceMode'));
+  if (mainWindow.isVisible() && !mainWindow.isMinimized() && current === target) {
+    hideWindow();
     return;
   }
-
-  if (Date.now() - lastBlurTime < 200) {
-    return;
-  }
-
-  if (mainWindow.isVisible()) {
-    const mode = db.isReady() ? (db.getSetting('workspaceMode') || 'clipboard') : 'clipboard';
-    if (mode === 'notes') {
-      hideWindow();
-      return;
-    }
-    applyWorkspaceMode('notes', true);
-    showWindow();
-    return;
-  }
-
-  if (GetForegroundWindow) {
-    const activeHwnd = GetForegroundWindow();
-    if (isValidTargetWindow(activeHwnd)) {
-      lastActiveWindowHwnd = activeHwnd;
-    }
-  }
-  applyWorkspaceMode('notes', true);
+  if (current !== target) applyWorkspaceMode(target);
   showWindow();
 }
 
-function updateGlobalShortcut(nextShortcut) {
-  const shortcut = validateAccelerator(nextShortcut, 'Global kısayol');
-  const notesShortcut = db.getSetting('notesGlobalShortcut') || 'Ctrl+Shift+N';
-  if (normalizeAccelerator(shortcut) === normalizeAccelerator(notesShortcut)) {
-    throw new Error('Pano ve Notlar kısayolları aynı olamaz.');
+function updateGlobalShortcut(value, notes = false) {
+  const key = notes ? 'notesGlobalShortcut' : 'globalShortcut';
+  const other = notes ? 'globalShortcut' : 'notesGlobalShortcut';
+  const shortcut = value === '' ? '' : validateAccelerator(value, 'Kısayol');
+  if (shortcut && normalizeAccelerator(shortcut) === normalizeAccelerator(db.getSetting(other))) {
+    throw new Error('Bu kısayol diğer panelde kullanılıyor.');
   }
-
-  const previous = db.getSetting('globalShortcut') || 'Ctrl+Shift+V';
-  if (shortcut === previous && globalShortcut.isRegistered(previous)) return shortcut;
-
-  globalShortcut.unregister(previous);
-  const registered = globalShortcut.register(shortcut, () => toggleWindow());
-  if (!registered) {
-    globalShortcut.register(previous, () => toggleWindow());
-    throw new Error('Bu kısayol başka bir uygulama tarafından kullanılıyor. Önceki kısayol korundu.');
+  const previous = db.getSetting(key);
+  const toggle = () => toggleWorkspaceShortcut(notes ? 'notes' : 'clipboard');
+  if (previous === shortcut && (!shortcut || globalShortcut.isRegistered(shortcut))) return shortcut;
+  const registered = previous && globalShortcut.isRegistered(previous);
+  if (registered) globalShortcut.unregister(previous);
+  let acquired = false;
+  try {
+    if (shortcut) {
+      acquired = globalShortcut.register(shortcut, toggle);
+      if (!acquired) throw new Error('Kısayol kullanılamıyor.');
+    }
+    db.saveSetting(key, shortcut);
+    return shortcut;
+  } catch (error) {
+    if (acquired) globalShortcut.unregister(shortcut);
+    if (registered && globalShortcut.register(previous, toggle)) {
+      throw new Error(error.message + ' Önceki kısayol korundu.');
+    }
+    throw error;
   }
-  db.saveSetting('globalShortcut', shortcut);
-  return shortcut;
 }
 
-function updateNotesGlobalShortcut(nextShortcut) {
-  const shortcut = validateAccelerator(nextShortcut, 'Notlar kısayolu');
-  const clipboardShortcut = db.getSetting('globalShortcut') || 'Ctrl+Shift+V';
-  if (normalizeAccelerator(shortcut) === normalizeAccelerator(clipboardShortcut)) {
-    throw new Error('Pano ve Notlar kısayolları aynı olamaz.');
-  }
-
-  const previous = db.getSetting('notesGlobalShortcut') || 'Ctrl+Shift+N';
-  if (shortcut === previous && globalShortcut.isRegistered(previous)) return shortcut;
-
-  if (previous) globalShortcut.unregister(previous);
-  const registered = globalShortcut.register(shortcut, () => toggleNotesWindow());
-  if (!registered) {
-    if (previous) globalShortcut.register(previous, () => toggleNotesWindow());
-    throw new Error('Bu kısayol başka bir uygulama tarafından kullanılıyor. Önceki kısayol korundu.');
-  }
-  db.saveSetting('notesGlobalShortcut', shortcut);
-  return shortcut;
+function updateNotesGlobalShortcut(value) {
+  return updateGlobalShortcut(value, true);
 }
 
 function isRunningAsAdministrator() {
@@ -2032,7 +2240,8 @@ function isRunningAsAdministrator() {
   }
 }
 
-function relaunchAsAdministrator() {
+let elevationPending = false;
+async function relaunchAsAdministrator(hidden = false) {
   if (process.platform !== 'win32') {
     throw new Error('Yönetici modu yalnızca Windows üzerinde kullanılabilir.');
   }
@@ -2043,21 +2252,21 @@ function relaunchAsAdministrator() {
 
   const exePath = getApplicationExePath();
   const escapedPath = exePath.replace(/'/g, "''");
-  const command = `Start-Process -FilePath '${escapedPath}' -Verb RunAs`;
-  execFile(
-    'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-Command', command],
-    { windowsHide: true },
-    (error) => {
-      if (error) {
-        console.error('Yönetici olarak yeniden başlatma başarısız:', error);
-        return;
-      }
-      isQuitting = true;
-      app.quit();
-    }
-  );
-  return { requested: true };
+  if (elevationPending) throw new Error('Yönetici onayı bekleniyor.');
+  elevationPending = true;
+  const args = '--admin-handoff=' + process.pid + (hidden ? ' --hidden' : '');
+  const command = `$ErrorActionPreference='Stop'; Start-Process -FilePath '${escapedPath}' -ArgumentList '${args}' -Verb RunAs`;
+  try {
+    await new Promise((resolve, reject) => {
+      execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command],
+        { windowsHide: true }, error => error ? reject(error) : resolve());
+    });
+    isQuitting = true;
+    app.quit();
+    return { requested: true };
+  } finally {
+    elevationPending = false;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2291,8 +2500,8 @@ function registerIPCHandlers() {
         clipboard.writeText(type === 'html' ? htmlToPlainText(actualContent) : actualContent);
       }
 
-      monitor.baseline();
-      if (!ignoreChange) {
+      if (!monitor.paused) monitor.baseline();
+      if (!monitor.paused && !ignoreChange) {
         if (type === 'image') {
           const isExistingDbImage = actualContent && actualContent.includes('images') && fs.existsSync(actualContent);
           if (isExistingDbImage) {
@@ -2422,7 +2631,7 @@ function registerIPCHandlers() {
       }
 
       // Clipboard değerlerini güncelle (paste geçmişe yeni kayıt yazmaz)
-      monitor.baseline();
+      if (!monitor.paused) monitor.baseline();
 
       if (!(await focusPasteTarget(pasteTargetHwnd))) {
         isWritingToClipboard = false;
@@ -2681,6 +2890,7 @@ function registerIPCHandlers() {
     try {
       if (!payload || typeof payload !== 'object') throw new Error('Geçersiz ayar verisi.');
       const { key, value } = validateSetting(payload.key, payload.value);
+      if (key === 'clipboardMonitoring') return { success: true, data: setClipboardMonitoring(value) };
       if (key === 'globalShortcut') {
         const shortcut = updateGlobalShortcut(value);
         mainWindow?.webContents.send('settings-changed', { key, value: shortcut });
@@ -2902,25 +3112,19 @@ function registerIPCHandlers() {
     }
   });
 
+  ipcMain.handle('set-window-profile', (_event, mode) => setWindowProfile(mode));
+
   ipcMain.handle('reset-window-bounds', async () => {
     try {
       if (!mainWindow || mainWindow.isDestroyed()) throw new Error('Uygulama penceresi hazır değil.');
-      if (mainWindow.isMaximized()) mainWindow.unmaximize();
       const current = mainWindow.getBounds();
-      const display = screen.getDisplayMatching(current);
-      const area = display.workArea;
-      const width = Math.min(540, area.width);
-      const height = Math.min(640, area.height);
-      const bounds = constrainBoundsToDisplay({
-        width,
-        height,
-        x: area.x + Math.round((area.width - width) / 2),
-        y: area.y + Math.round((area.height - height) / 2),
-      });
+      const mode = mainWindow.getContentBounds().width >= WIDE_CONTENT_WIDTH ? 'wide' : 'compact';
+      const area = screen.getDisplayMatching(current).workArea;
+      const bounds = profileBounds(mode, area, area, null);
+      if (mainWindow.isMaximized()) mainWindow.unmaximize();
       transientWindowPosition = null;
       restoreWindowBounds(bounds);
-      db.saveSetting(workspaceBoundsKey(), JSON.stringify(bounds));
-      db.saveSetting('windowMaximized', 'false');
+      saveWindowBoundsNow();
       return { success: true, data: bounds };
     } catch (err) {
       console.error('reset-window-bounds hatası:', err);
@@ -2928,6 +3132,11 @@ function registerIPCHandlers() {
     }
   });
 
+  ipcMain.handle('preview-fullscreen', (_event, enabled) => {
+    if (typeof enabled === 'boolean' && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setFullScreen(enabled);
+    }
+  });
   ipcMain.handle('get-privilege-status', async () => ({
     success: true,
     data: {
@@ -2938,7 +3147,7 @@ function registerIPCHandlers() {
 
   ipcMain.handle('relaunch-as-administrator', async () => {
     try {
-      return { success: true, data: relaunchAsAdministrator() };
+      return { success: true, data: await relaunchAsAdministrator() };
     } catch (err) {
       return { success: false, error: err.message };
     }
@@ -2969,6 +3178,7 @@ function handleSettingChange(key, value) {
       break;
 
     case 'language':
+      updateTrayIndicator();
       // Sistem tepsisi dilini güncelle
       updateTrayMenu();
       break;
@@ -3025,7 +3235,8 @@ app.on('second-instance', () => {
   showWindow();
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  if (!gotTheLock) return;
   // Varsayılan üst menü çubuğunu (File, Edit, View vb.) kaldırır
   Menu.setApplicationMenu(null);
 
@@ -3126,7 +3337,16 @@ app.whenReady().then(() => {
       }
     }
 
-    // Tray balonu daha önce gösterilmişse tekrar gösterme
+    if (!isE2E && app.isPackaged && process.platform === 'win32'
+        && !handoff && !isRunningAsAdministrator()
+        && db.getSetting('alwaysAdmin') === 'true') {
+      try {
+        await relaunchAsAdministrator(startHidden);
+        return;
+      } catch (error) {
+        console.warn('Yönetici izni alınamadı, normal modda devam ediliyor.', error.message);
+      }
+    }
     const savedBalloonShown = db.getSetting('trayBalloonShown');
     if (savedBalloonShown === 'true') {
       trayBalloonShown = true;
@@ -3161,7 +3381,8 @@ app.whenReady().then(() => {
   // renderer başlangıcını yarıda kesebilir ve pencere boş görünebilir.
   registerIPCHandlers();
 
-  if (!isE2E) monitor.baseline();
+  monitor.setPaused(db.getSetting('clipboardMonitoring') === 'false');
+  if (!isE2E && !monitor.paused) monitor.baseline();
   // Pencereyi oluştur
   createWindow();
 
@@ -3205,6 +3426,7 @@ app.on('will-quit', () => {
   if (historyCleanupTimer) clearInterval(historyCleanupTimer);
   db.close();
 
+  if (trayPopup && !trayPopup.isDestroyed()) trayPopup.destroy();
   // Tray'i temizle
   if (tray) {
     tray.destroy();

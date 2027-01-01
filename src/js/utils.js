@@ -300,7 +300,11 @@ const Utils = (() => {
     const lastElement = focusableElements[focusableElements.length - 1];
     
     // İlk elemana odaklan
-    setTimeout(() => firstElement.focus(), 100);
+    setTimeout(() => {
+      if (modal.isConnected && !modal.contains(document.activeElement) && firstElement.getClientRects().length) {
+        firstElement.focus();
+      }
+    }, 100);
 
     const trapHandler = (e) => {
       if (e.key !== 'Tab') return;

@@ -298,7 +298,7 @@ const NotesPanel = (() => {
 
     // Arama Girişi
     const performSearch = Utils.debounce((query) => {
-      setSearch(query);
+      if (elements.search.value === query) setSearch(query);
     }, 250);
 
     elements.search.addEventListener('input', (e) => {
@@ -321,12 +321,22 @@ const NotesPanel = (() => {
 
     if (window.api.onWindowVisibilityChanged) {
       window.api.onWindowVisibilityChanged(({ visible }) => {
-        if (!visible && window.App?.settings?.clearNotesSearchOnHide === 'true') {
+        if (!visible) {
+          closeNoteMenu();
+          if (elements.detailModal.classList.contains('active')) closeDetailModal();
+        }
+        if (!visible && (searchQuery || elements.search.value) && window.App?.settings?.clearNotesSearchOnHide === 'true') {
           elements.search.value = '';
           elements.searchClear.classList.remove('visible');
           setSearch('');
         }
-        if (visible && applyOpenFilter()) loadNotes();
+        if (visible) {
+          if (window.App.settings.notesRememberPosition === 'false') elements.list.scrollTop = 0;
+          if (applyOpenFilter()) {
+            elements.list.scrollTop = 0;
+            loadNotes();
+          }
+        }
       });
     }
 
@@ -350,6 +360,12 @@ const NotesPanel = (() => {
     elements.editorForm.addEventListener('submit', (e) => {
       e.preventDefault();
       saveNote();
+    });
+    elements.editorModal.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!e.repeat) saveNote();
+      }
     });
     elements.editorSaveBtn.addEventListener('click', () => saveNote());
 
@@ -703,6 +719,28 @@ const NotesPanel = (() => {
   /**
    * Not kartlarını çizer
    */
+  function applyNoteActions() {
+    const defaults = ['copy', 'edit', 'favorite', 'pin', 'delete'];
+    const parse = key => {
+      try {
+        const value = JSON.parse(window.App.settings[key]);
+        if (Array.isArray(value)) return value.filter(action => defaults.includes(action));
+      } catch { /* use defaults */ }
+      return defaults;
+    };
+    const visible = new Set(parse('notesQuickActions'));
+    const order = new Set([...parse('notesQuickActionOrder'), ...defaults]);
+    for (const card of elements.list.querySelectorAll('.note-item')) {
+      let previous = card.querySelector('.detail-btn');
+      for (const action of order) {
+        const button = card.querySelector('.' + (action === 'favorite' ? 'fav' : action) + '-btn');
+        button.hidden = !visible.has(action);
+        previous.after(button);
+        previous = button;
+      }
+    }
+  }
+
   function renderNotes() {
     elements.list.innerHTML = '';
 
@@ -851,6 +889,7 @@ const NotesPanel = (() => {
     });
 
     elements.list.appendChild(fragment);
+    applyNoteActions();
   }
 
   async function handleNoteReorder(draggedId, targetId) {
@@ -969,11 +1008,13 @@ const NotesPanel = (() => {
         const cards = [...elements.list.querySelectorAll('.note-item')];
         (e.key === 'Home' ? cards[0] : cards[cards.length - 1])?.focus();
       }
-      if (!e.repeat && e.key.toLowerCase() === 'c') el.querySelector('.copy-btn')?.click();
-      if (!e.repeat && e.key.toLowerCase() === 'e') el.querySelector('.edit-btn')?.click();
-      if (!e.repeat && e.key.toLowerCase() === 'p') el.querySelector('.pin-btn')?.click();
-      if (!e.repeat && e.key.toLowerCase() === 'f') el.querySelector('.fav-btn')?.click();
-      if (!e.repeat && e.key === 'Delete') el.querySelector('.delete-btn')?.click();
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const action = new Map([['c', 'copy'], ['e', 'edit'], ['p', 'pin'], ['f', 'fav'], ['delete', 'delete']]).get(e.key.toLowerCase());
+      if (action) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) el.querySelector(`.${action}-btn`)?.click();
+      }
     });
 
     // Akordiyon kapatma ok butonu
@@ -1312,6 +1353,7 @@ const NotesPanel = (() => {
 
   function toggleDetailExpanded() {
     detailExpanded = !detailExpanded;
+    window.api.setPreviewFullscreen(detailExpanded);
     detailCustomSize = null;
     elements.detailDialog?.classList.toggle('is-expanded', detailExpanded);
     elements.detailDialog?.classList.remove('is-custom-size');
@@ -1320,6 +1362,7 @@ const NotesPanel = (() => {
   }
 
   function startDetailResize(event) {
+    if (detailExpanded) return;
     const dialog = elements.detailDialog;
     if (!dialog || !elements.detailModal?.classList.contains('active')) return;
     const rect = dialog.getBoundingClientRect();
@@ -1368,7 +1411,7 @@ const NotesPanel = (() => {
     const dialog = elements.detailDialog;
     if (!dialog) return;
 
-    const margin = detailExpanded && !detailCustomSize ? 8 : 12;
+    const margin = detailExpanded ? 0 : 8;
     const maxWidth = Math.max(DETAIL_MIN_WIDTH, window.innerWidth - margin * 2);
     const maxHeight = Math.max(DETAIL_MIN_HEIGHT, window.innerHeight - margin * 2);
 
@@ -1382,22 +1425,12 @@ const NotesPanel = (() => {
       return;
     }
 
-    if (detailExpanded) {
-      dialog.style.width = `${maxWidth}px`;
-      dialog.style.maxWidth = `${maxWidth}px`;
-      dialog.style.height = `${maxHeight}px`;
-      dialog.style.maxHeight = `${maxHeight}px`;
-      return;
-    }
-
-    // Varsayılan: viewport ile büyüyen akışkan boyut (CSS sınıfları + inline clamp)
-    dialog.style.width = '';
-    dialog.style.maxWidth = '';
-    dialog.style.height = '';
-    dialog.style.maxHeight = `${maxHeight}px`;
+    dialog.style.width = dialog.style.maxWidth = `${maxWidth}px`;
+    dialog.style.height = dialog.style.maxHeight = `${maxHeight}px`;
   }
 
   function resetDetailDialogSize() {
+    if (detailExpanded) window.api.setPreviewFullscreen(false);
     detailExpanded = false;
     detailCustomSize = null;
     const dialog = elements.detailDialog;
@@ -1640,6 +1673,9 @@ const NotesPanel = (() => {
   function closeCategoryModal() {
     elements.categoryModal.classList.remove('active');
     Utils.destroyFocusTrap(elements.categoryModal);
+    if (document.getElementById('settings-modal').classList.contains('active')) {
+      window.SettingsPanel.refreshCategories();
+    }
   }
 
   /**
@@ -1751,6 +1787,7 @@ const NotesPanel = (() => {
   }
 
   return {
+    closeDetailModal, applyNoteActions, openCategoryModal, closeCategoryModal,
     init,
     loadNotes,
     loadCategories,

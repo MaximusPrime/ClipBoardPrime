@@ -18,6 +18,38 @@ module.exports = async function exerciseSelection(panel, github, general) {
   check(get('selection-bar').querySelector('[data-i18n="btn.selectAll"]').textContent.trim(), 'select all label');
   check(rows().length === 4, 'initial rows ' + rows().length);
   const [first, second, third, last] = rows();
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  first.querySelector('.eye-action-btn').click();
+  await pause(220);
+  const preview = document.querySelector(notes ? '.note-detail-dialog' : '.clipboard-quick-preview');
+  check(Math.abs(preview.offsetHeight - innerHeight + 16) < 2 &&
+    Math.abs(preview.offsetWidth - innerWidth + 16) < 2, 'short preview size ' +
+    [preview.offsetWidth, preview.offsetHeight, innerWidth, innerHeight]);
+  const expand = preview.querySelector(notes ? '#note-detail-expand-btn' : '[data-preview-expand]');
+  expand.click();
+  await pause(300);
+  check(preview.offsetWidth === innerWidth && preview.offsetHeight === innerHeight, 'fullscreen size');
+  expand.click();
+  await pause(300);
+  if (notes) {
+    byId('note-detail-close-btn').click();
+    const edit = new KeyboardEvent('keydown', { key: 'e', bubbles: true, cancelable: true });
+    first.dispatchEvent(edit);
+    await pause(250);
+    check(edit.defaultPrevented && byId('note-editor-modal').classList.contains('active'), 'edit shortcut');
+    check(byId('note-edit-content').offsetHeight > innerHeight * 0.4, 'note writing area');
+    window.NotesPanel.closeEditorModal();
+    const action = document.querySelector('#notes-quick-action-settings-list [data-quick-action="copy"]');
+    action.click();
+    await pause(100);
+    check(first.querySelector('.copy-btn').hidden, 'note action toggle');
+    action.click();
+    await pause(100);
+  } else {
+    preview.querySelector('[data-preview-edit]').click();
+    check(byId('clip-edit-content').value.startsWith('E2E '), 'edit content');
+    byId('clip-editor-cancel-btn').click();
+  }
   const invalid = await (notes ? window.api.deleteNotesBatch : window.api.deleteClipboardItemsBatch)(
     [Number(last.dataset.id), -1]);
   check(!invalid.success, 'invalid batch accepted');
@@ -116,6 +148,26 @@ module.exports.pages = async function exercisePages() {
   };
   window.ClipboardPanel.setSearch('pagedtest');
   await waitFor(() => get('list').querySelectorAll('.clip-item').length === 50, 'first page');
+  const list = get('list');
+  await window.ClipboardPanel.loadHistory(true);
+  list.scrollTop = list.scrollHeight - list.clientHeight - 120;
+  const position = list.scrollTop;
+  await window.ClipboardPanel.loadHistory(false, true);
+  if (!position || Math.abs(list.scrollTop - position) > 2 || list.querySelectorAll('.clip-item').length !== 55) {
+    throw new Error('lost clipboard page on refresh');
+  }
+  list.querySelector('.preview-btn').click();
+  document.querySelector('[data-preview-edit]').click();
+  const editor = document.getElementById('clip-edit-content');
+  const original = editor.value;
+  editor.value = 'temporary';
+  editor.dispatchEvent(new Event('input'));
+  document.getElementById('clip-edit-reset').click();
+  if (editor.value !== original) throw new Error('clipboard reset');
+  editor.value = 'pagedtest edited';
+  editor.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }));
+  await waitFor(() => list.textContent.includes('pagedtest edited'), 'save edited clipboard item');
+  list.scrollTop = 0;
   get('select-btn').click();
   get('delete-all-btn').click();
   const dialog = document.getElementById('confirm-dialog');

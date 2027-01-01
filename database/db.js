@@ -45,6 +45,7 @@ const DEFAULT_SETTINGS = {
   theme: 'dark',
   maxHistory: '0',
   pollingInterval: '500',
+  clipboardMonitoring: 'true',
   startWithWindows: 'false',
   dataLocation: '',
   globalShortcut: 'Ctrl+Shift+V',
@@ -56,6 +57,7 @@ const DEFAULT_SETTINGS = {
   clearNotesSearchOnHide: 'true',
   hideAfterPaste: 'true',
   windowOpenPosition: 'remember',
+  cursorWindowProfile: 'compact',
   clipboardOpenFilter: 'preserve',
   notesOpenFilter: 'preserve',
   clipboardFilterOrder: '["all","pinned","favorites","text","image","url","email","code"]',
@@ -76,6 +78,12 @@ const DEFAULT_SETTINGS = {
   interactionSettingsMigrated: 'false',
   showKeyboardHelp: 'true',
   retentionDays: '0',
+  retentionKeepPinned: 'true',
+  alwaysAdmin: 'false',
+  clipboardRememberPosition: 'true',
+  notesRememberPosition: 'true',
+  notesQuickActions: '["copy","edit","favorite","pin","delete"]',
+  notesQuickActionOrder: '["copy","edit","favorite","pin","delete"]',
   retentionKeepFavorites: 'true',
   retentionTypeRules: '{}',
   onboardingCompleted: 'false',
@@ -626,7 +634,8 @@ function updateClipboardItem(id, content) {
   let dbContent = content || '';
   let preview = '';
 
-  if (item.content_type === 'text') {
+  if (item.content_type === 'image') throw new Error('Görsel metin olarak düzenlenemez.');
+  if (item.content_type !== 'html') {
     preview = dbContent.substring(0, 200);
   } else if (item.content_type === 'html') {
     preview = htmlToPlainText(dbContent).substring(0, 200);
@@ -887,7 +896,7 @@ function enforceMaxHistory() {
 }
 
 /**
- * Deletes expired unpinned records and their image files.
+ * Deletes expired records and images according to retention exemptions.
  */
 function cleanupExpiredHistory() {
   const retentionDays = Math.max(0, parseInt(getSetting('retentionDays'), 10) || 0);
@@ -903,6 +912,7 @@ function cleanupExpiredHistory() {
   }
   if (retentionDays <= 0 && Object.keys(normalizedRules).length === 0) return 0;
 
+  const pinnedClause = getSetting('retentionKeepPinned') !== 'false' ? 'is_pinned = 0' : '1 = 1';
   const favoriteClause = getSetting('retentionKeepFavorites') !== 'false'
     ? 'AND is_favorite = 0'
     : '';
@@ -923,14 +933,14 @@ function cleanupExpiredHistory() {
   const expirationSQL = expirationClauses.join(' OR ');
   const images = db.prepare(`
     SELECT image_path FROM clipboard_history
-    WHERE is_pinned = 0
+    WHERE ${pinnedClause}
       ${favoriteClause}
       AND (${expirationSQL})
       AND image_path IS NOT NULL
   `).all(...expirationParams);
   const result = db.prepare(`
     DELETE FROM clipboard_history
-    WHERE is_pinned = 0
+    WHERE ${pinnedClause}
       ${favoriteClause}
       AND (${expirationSQL})
   `).run(...expirationParams);
@@ -1267,6 +1277,15 @@ function saveSetting(key, value) {
   );
   stmt.run(key, String(value));
   return { key, value: String(value) };
+}
+
+// Keep the active window and its matching profile consistent on exit.
+function saveWindowState(activeKey, profileKey, state, maximized) {
+  db.transaction(() => {
+    saveSetting(activeKey, state);
+    saveSetting(profileKey, state);
+    saveSetting('windowMaximized', String(maximized));
+  })();
 }
 
 /**
@@ -2025,6 +2044,7 @@ module.exports = {
   // Settings
   getSetting,
   saveSetting,
+  saveWindowState,
   getAllSettings,
 
   // Stats

@@ -10,7 +10,11 @@ const SettingsPanel = (() => {
     closeBtn: document.getElementById('settings-close-btn'),
     footerCloseBtn: document.getElementById('settings-footer-close-btn'),
     tabs: document.querySelectorAll('.settings-tab'),
-    sections: document.querySelectorAll('.settings-section'),
+    search: document.getElementById('settings-search'),
+    results: document.getElementById('settings-results'),
+    matches: document.getElementById('settings-matches'),
+    resultStatus: document.getElementById('settings-result-status'),
+    body: document.querySelector('#settings-modal .modal-body'),
     
     // Form Inputs
     theme: document.getElementById('setting-theme'),
@@ -22,6 +26,7 @@ const SettingsPanel = (() => {
     retentionDays: document.getElementById('setting-retention-days'),
     retentionKeepFavorites: document.getElementById('setting-retention-keep-favorites'),
     retentionTypeInputs: document.querySelectorAll('[data-retention-type]'),
+    monitoring: document.getElementById('setting-monitoring'),
     pollInterval: document.getElementById('setting-poll-interval'),
     shortcut: document.getElementById('setting-shortcut'),
     notesShortcut: document.getElementById('setting-notes-shortcut'),
@@ -30,11 +35,14 @@ const SettingsPanel = (() => {
     clearSearchOnHide: document.getElementById('setting-clear-search-on-hide'),
     clearNotesSearchOnHide: document.getElementById('setting-clear-notes-search-on-hide'),
     hideAfterPaste: document.getElementById('setting-hide-after-paste'),
+    cursorProfile: document.getElementById('setting-cursor-profile'),
     windowOpenPosition: document.getElementById('setting-window-open-position'),
     clipboardOpenFilter: document.getElementById('setting-clipboard-open-filter'),
     notesOpenFilter: document.getElementById('setting-notes-open-filter'),
-    quickActionInputs: document.querySelectorAll('[data-quick-action]'),
-    quickActionList: document.getElementById('quick-action-settings-list'),
+    clipboardRememberPosition: document.getElementById('clipboard-remember-position'),
+    notesRememberPosition: document.getElementById('notes-remember-position'),
+    alwaysAdmin: document.getElementById('setting-always-admin'),
+    retentionKeepPinned: document.getElementById('setting-retention-keep-pinned'),
     workspaceOpenMode: document.getElementById('setting-workspace-open-mode'),
     resetWindowBoundsBtn: document.getElementById('reset-window-bounds-btn'),
     spaceKeyAction: document.getElementById('setting-space-key-action'),
@@ -55,6 +63,18 @@ const SettingsPanel = (() => {
   };
 
   let currentSettings = {};
+  let savedTimer;
+
+  function showSavedStatus() {
+    const status = document.getElementById('settings-save-status');
+    clearTimeout(savedTimer);
+    status.classList.add('saved');
+    status.textContent = '✓ ' + window.i18n.t('toast.settingSaved');
+    savedTimer = setTimeout(() => {
+      status.classList.remove('saved');
+      status.textContent = window.i18n.t('settings.autoSave');
+    }, 1800);
+  }
   let isPortableMode = false;
 
   /**
@@ -158,26 +178,161 @@ const SettingsPanel = (() => {
     void refresh();
   }
 
+  function setupNavigation() {
+    const { search, results, matches, resultStatus, body } = elements;
+    const tabs = Array.from(elements.tabs);
+    const bar = tabs[0].parentElement;
+    const wide = window.matchMedia('(min-width: 769px)');
+    const prev = document.getElementById('settings-prev');
+    const next = document.getElementById('settings-next');
+    const nav = bar.parentElement;
+    function updateArrows() {
+      prev.disabled = bar.scrollLeft <= 1;
+      next.disabled = bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 1;
+    }
+    function fitTabs() {
+      if (!nav.clientWidth) return;
+      const required = tabs.reduce((sum, tab) => sum + tab.offsetWidth, 0)
+        + (tabs.length - 1) * parseFloat(getComputedStyle(bar).columnGap);
+      nav.classList.toggle('has-overflow', !wide.matches && required > nav.clientWidth - 12);
+      bar.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      updateArrows();
+    }
+    const sizeObserver = new ResizeObserver(fitTabs);
+    sizeObserver.observe(nav);
+    tabs.forEach(tab => sizeObserver.observe(tab));
+    bar.addEventListener('scroll', updateArrows);
+    prev.addEventListener('click', () => { bar.scrollLeft -= bar.clientWidth * 0.75; });
+    next.addEventListener('click', () => { bar.scrollLeft += bar.clientWidth * 0.75; });
+    const updateOrientation = () => {
+      bar.setAttribute('aria-orientation', wide.matches ? 'vertical' : 'horizontal');
+      bar.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    wide.addEventListener('change', updateOrientation);
+    updateOrientation();
+    const positions = new Map();
+    const current = () => bar.querySelector('.active');
+    const panelFor = tab => document.getElementById(tab.getAttribute('aria-controls'));
+
+    function resetSearch() {
+      search.value = '';
+      matches.replaceChildren();
+      results.hidden = true;
+      body.classList.remove('searching');
+      body.scrollTop = positions.get(current()) || 0;
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        if (!results.hidden) resetSearch();
+        positions.set(current(), body.scrollTop);
+        tabs.forEach(candidate => {
+          const active = candidate === tab;
+          candidate.classList.toggle('active', active);
+          candidate.setAttribute('aria-selected', String(active));
+          candidate.tabIndex = active ? 0 : -1;
+          panelFor(candidate).classList.toggle('active', active);
+        });
+        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        body.scrollTop = positions.get(tab) || 0;
+      });
+      tab.addEventListener('keydown', event => {
+        const keys = wide.matches ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+        let next;
+        if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        else if (keys.includes(event.key)) next = (index + tabs.length + (event.key === keys[0] ? -1 : 1)) % tabs.length;
+        else return;
+        event.preventDefault();
+        tabs[next].focus();
+        tabs[next].click();
+      });
+    });
+    bar.addEventListener('wheel', event => {
+      if (wide.matches || !event.deltaY || event.deltaX || event.ctrlKey) return;
+      event.preventDefault();
+      bar.scrollLeft += event.deltaY;
+    }, { passive: false });
+
+    function reveal(tab, row) {
+      tab.click();
+      if (row instanceof HTMLDetailsElement) row.open = true;
+      row.tabIndex = -1;
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: 'center', inline: 'nearest' });
+      row.classList.add('settings-hit');
+      setTimeout(() => row.classList.remove('settings-hit'), 1600);
+    }
+
+    const normalize = value => value.toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+    search.addEventListener('input', () => {
+      const query = normalize(search.value.trim());
+      if (!query) {
+        if (!results.hidden) resetSearch();
+        return;
+      }
+      const words = query.split(/\s+/);
+      if (results.hidden) positions.set(current(), body.scrollTop);
+      results.hidden = false;
+      body.classList.add('searching');
+      matches.replaceChildren();
+      for (const tab of tabs) {
+        const category = tab.textContent.trim();
+        const panel = panelFor(tab);
+        const rows = panel.querySelectorAll('.setting-row:not(.hidden), .update-card:not(.hidden), .developer-profile-card');
+        for (const row of rows) {
+          const group = row.closest('.setting-group')?.querySelector('.setting-group-title')?.textContent || '';
+          const label = row.querySelector('.setting-label span, strong, h4');
+          const title = row.querySelector('#check-updates')?.textContent || label?.textContent;
+          if (!title) continue;
+          const text = normalize([category, group, title, row.textContent].join(' '));
+          if (!words.every(word => text.includes(word))) continue;
+          const result = document.createElement('button');
+          result.type = 'button';
+          const trail = document.createElement('small');
+          trail.textContent = [category, group].filter(Boolean).join('  ›  ');
+          result.append(trail, title);
+          result.addEventListener('click', () => reveal(tab, row));
+          matches.appendChild(result);
+        }
+      }
+      resultStatus.textContent = matches.childElementCount
+        ? window.i18n.t('settings.matchCount', { count: matches.childElementCount })
+        : window.i18n.t('settings.noMatches');
+      body.scrollTop = 0;
+    });
+
+    elements.modal.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        event.stopPropagation();
+        search.focus();
+        search.select();
+      } else if (event.key === 'Escape' && search.value) {
+        event.preventDefault();
+        event.stopPropagation();
+        resetSearch();
+        search.focus();
+      } else if (event.target === search && !event.isComposing && event.key === 'Enter') {
+        event.preventDefault();
+        matches.firstElementChild?.click();
+      } else if (event.target === search && event.key === 'ArrowDown' && matches.firstElementChild) {
+        event.preventDefault();
+        matches.firstElementChild.focus();
+      }
+    });
+  }
+
   function setupEventListeners() {
     setupUpdates();
     // Kapatma butonları
     elements.closeBtn.addEventListener('click', () => closeSettingsModal());
     elements.footerCloseBtn.addEventListener('click', () => closeSettingsModal());
 
-    // Boşluğa tıklayarak kapatma
-    // Tab geçişleri
-    elements.tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        elements.tabs.forEach((t) => {
-          const active = t === tab;
-          t.classList.toggle('active', active);
-          t.setAttribute('aria-selected', String(active));
-        });
-        elements.sections.forEach(s => s.classList.remove('active'));
-
-        const targetSection = document.getElementById(`settings-${tab.dataset.tab}`);
-        if (targetSection) targetSection.classList.add('active');
-      });
+    setupNavigation();
+    document.getElementById('settings-categories').addEventListener('click', () => {
+      window.NotesPanel.openCategoryModal();
     });
 
     // ─── Ayarların Değişimi Kayıt Dinleyicileri ───
@@ -191,6 +346,12 @@ const SettingsPanel = (() => {
       saveSetting('retentionKeepFavorites', String(e.target.checked));
     });
     setupRetentionTypeSettings();
+    elements.monitoring.addEventListener('change', async () => {
+      elements.monitoring.disabled = true;
+      await saveSetting('clipboardMonitoring', String(elements.monitoring.checked));
+      syncMonitoring();
+      elements.monitoring.disabled = false;
+    });
     elements.pollInterval.addEventListener('change', (e) => saveSetting('pollingInterval', e.target.value));
     if (elements.blurToTray) {
       elements.blurToTray.addEventListener('change', (e) => saveSetting('blurToTray', String(e.target.checked)));
@@ -203,8 +364,10 @@ const SettingsPanel = (() => {
     }
     elements.clearNotesSearchOnHide?.addEventListener('change', (e) => saveSetting('clearNotesSearchOnHide', String(e.target.checked)));
     elements.hideAfterPaste?.addEventListener('change', (e) => saveSetting('hideAfterPaste', String(e.target.checked)));
-    if (elements.windowOpenPosition) {
-      elements.windowOpenPosition.addEventListener('change', (e) => saveSetting('windowOpenPosition', e.target.value));
+    for (const [input, key] of [[elements.windowOpenPosition, 'windowOpenPosition'], [elements.cursorProfile, 'cursorWindowProfile']]) {
+      input.addEventListener('change', async () => {
+        if (!await saveSetting(key, input.value)) syncWindowPreferences();
+      });
     }
     if (elements.clipboardOpenFilter) {
       elements.clipboardOpenFilter.addEventListener('change', (e) => saveSetting('clipboardOpenFilter', e.target.value));
@@ -212,15 +375,20 @@ const SettingsPanel = (() => {
     if (elements.notesOpenFilter) {
       elements.notesOpenFilter.addEventListener('change', (e) => saveSetting('notesOpenFilter', e.target.value));
     }
-    elements.quickActionInputs.forEach((input) => {
-      input.addEventListener('change', () => {
-        const selected = getOrderedQuickActionInputs()
-          .filter((candidate) => candidate.checked)
-          .map((candidate) => candidate.dataset.quickAction);
-        saveSetting('clipboardQuickActions', JSON.stringify(selected));
+    for (const key of ['alwaysAdmin', 'retentionKeepPinned', 'clipboardRememberPosition', 'notesRememberPosition']) {
+      const input = elements[key];
+      input.addEventListener('change', async () => {
+        if (!await saveSetting(key, String(input.checked))) input.checked = !input.checked;
       });
-    });
-    setupQuickActionSorting();
+    }
+    for (const panel of ['clipboard', 'notes']) {
+      const list = actionList(panel);
+      list.addEventListener('change', async () => {
+        const selected = [...list.querySelectorAll('input:checked')].map(input => input.dataset.quickAction);
+        if (!await saveSetting(panel + 'QuickActions', JSON.stringify(selected))) applyActions(panel);
+      });
+      setupQuickActionSorting(list, panel);
+    }
     if (elements.workspaceOpenMode) {
       elements.workspaceOpenMode.addEventListener('change', async (e) => {
         const mode = e.target.value;
@@ -276,6 +444,7 @@ const SettingsPanel = (() => {
         }
         if (window.i18n) {
           await window.i18n.setLanguage(lang);
+          showSavedStatus();
           updateFontSizeLabels();
           // Refresh dynamic JS-rendered parts
           if (window.ClipboardPanel) window.ClipboardPanel.loadHistory(false);
@@ -328,19 +497,26 @@ const SettingsPanel = (() => {
     setupShortcutCapture(elements.shortcut, {
       settingKey: 'globalShortcut',
       fallback: 'Ctrl+Shift+V',
-      getCurrent: () => currentSettings.globalShortcut || 'Ctrl+Shift+V',
+      getCurrent: () => currentSettings.globalShortcut ?? 'Ctrl+Shift+V',
     });
     setupShortcutCapture(elements.notesShortcut, {
       settingKey: 'notesGlobalShortcut',
       fallback: 'Ctrl+Shift+N',
-      getCurrent: () => currentSettings.notesGlobalShortcut || 'Ctrl+Shift+N',
+      getCurrent: () => currentSettings.notesGlobalShortcut ?? 'Ctrl+Shift+N',
     });
   }
 
   function setupShortcutCapture(input, { settingKey, fallback, getCurrent }) {
     if (!input) return;
     let isListening = false;
-
+    const controls = input.closest('.shortcut-controls');
+    const commit = async value => {
+      input.blur();
+      await saveSetting(settingKey, value);
+      input.value = getCurrent();
+    };
+    controls.querySelector('[data-clear]').addEventListener('click', () => commit(''));
+    controls.querySelector('[data-reset]').addEventListener('click', () => commit(fallback));
     input.addEventListener('focus', () => {
       isListening = true;
       input.classList.add('is-capturing');
@@ -350,11 +526,11 @@ const SettingsPanel = (() => {
     input.addEventListener('blur', () => {
       isListening = false;
       input.classList.remove('is-capturing');
-      input.value = getCurrent() || fallback;
+      input.value = getCurrent();
     });
 
     input.addEventListener('keydown', (e) => {
-      if (!isListening) return;
+      if (!isListening || e.key === 'Tab') return;
 
       e.preventDefault();
       e.stopPropagation();
@@ -364,6 +540,10 @@ const SettingsPanel = (() => {
         return;
       }
 
+      if (['Backspace', 'Delete'].includes(e.key) && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+        commit('');
+        return;
+      }
       const modifiers = [];
       if (e.ctrlKey) modifiers.push('Ctrl');
       if (e.altKey) modifiers.push('Alt');
@@ -375,9 +555,8 @@ const SettingsPanel = (() => {
 
       if (!isModifierKey) {
         let keyName = key;
-        if (keyName.length === 1) {
-          keyName = keyName.toUpperCase();
-        } else if (keyName === ' ') keyName = 'Space';
+        if (keyName === ' ') keyName = 'Space';
+        else if (keyName.length === 1) keyName = keyName.toUpperCase();
         else if (keyName === 'ArrowUp') keyName = 'Up';
         else if (keyName === 'ArrowDown') keyName = 'Down';
         else if (keyName === 'ArrowLeft') keyName = 'Left';
@@ -385,9 +564,7 @@ const SettingsPanel = (() => {
 
         if (modifiers.length > 0) {
           const shortcutString = `${modifiers.join('+')}+${keyName}`;
-          input.value = shortcutString;
-          saveSetting(settingKey, shortcutString);
-          input.blur();
+          commit(shortcutString);
         }
       }
     });
@@ -435,11 +612,16 @@ const SettingsPanel = (() => {
           elements.retentionKeepFavorites.checked = currentSettings.retentionKeepFavorites !== 'false';
         }
         applyRetentionTypeRules(currentSettings.retentionTypeRules);
+        syncMonitoring();
         elements.pollInterval.value = currentSettings.pollingInterval || '500';
-        elements.shortcut.value = currentSettings.globalShortcut || 'Ctrl+Shift+V';
+        elements.shortcut.value = currentSettings.globalShortcut ?? 'Ctrl+Shift+V';
         if (elements.notesShortcut) {
-          elements.notesShortcut.value = currentSettings.notesGlobalShortcut || 'Ctrl+Shift+N';
+          elements.notesShortcut.value = currentSettings.notesGlobalShortcut ?? 'Ctrl+Shift+N';
         }
+        elements.clipboardRememberPosition.checked = currentSettings.clipboardRememberPosition !== 'false';
+        elements.notesRememberPosition.checked = currentSettings.notesRememberPosition !== 'false';
+        elements.alwaysAdmin.checked = currentSettings.alwaysAdmin === 'true';
+        elements.retentionKeepPinned.checked = currentSettings.retentionKeepPinned !== 'false';
         if (elements.blurToTray) {
           elements.blurToTray.checked = currentSettings.blurToTray === 'true';
         }
@@ -455,15 +637,13 @@ const SettingsPanel = (() => {
         if (elements.hideAfterPaste) {
           elements.hideAfterPaste.checked = currentSettings.hideAfterPaste !== 'false';
         }
-        if (elements.windowOpenPosition) {
-          elements.windowOpenPosition.value = currentSettings.windowOpenPosition || 'remember';
-        }
+        syncWindowPreferences();
         if (elements.clipboardOpenFilter) {
           elements.clipboardOpenFilter.value = currentSettings.clipboardOpenFilter || 'preserve';
         }
         await populateNotesOpenFilter(currentSettings.notesOpenFilter || 'preserve');
-        applyQuickActionSettings(currentSettings.clipboardQuickActions);
-        applyQuickActionOrder(currentSettings.clipboardQuickActionOrder);
+        applyActions('clipboard');
+        applyActions('notes');
         if (elements.workspaceOpenMode) {
           const openMode = currentSettings.workspaceOpenMode;
           elements.workspaceOpenMode.value = ['clipboard', 'notes'].includes(openMode) ? openMode : 'last';
@@ -593,9 +773,7 @@ const SettingsPanel = (() => {
       if (response && response.success) {
         currentSettings[key] = value;
         if (window.App?.settings) window.App.settings[key] = value;
-        if (showToast) {
-          Utils.showToast(window.i18n ? window.i18n.t('toast.settingSaved') : 'Ayar kaydedildi', 'success');
-        }
+        if (showToast) showSavedStatus();
         // Tema ayarı değiştiyse anında uygula
         if (key === 'theme') {
           applyTheme(value);
@@ -637,6 +815,7 @@ const SettingsPanel = (() => {
       elements.retentionKeepFavorites.checked = value !== 'false';
     }
     else if (key === 'retentionTypeRules') applyRetentionTypeRules(value);
+    else if (key === 'clipboardMonitoring') syncMonitoring();
     else if (key === 'pollingInterval') elements.pollInterval.value = value;
     else if (key === 'globalShortcut') elements.shortcut.value = value;
     else if (key === 'notesGlobalShortcut' && elements.notesShortcut) elements.notesShortcut.value = value;
@@ -645,18 +824,17 @@ const SettingsPanel = (() => {
     else if (key === 'clearSearchOnHide' && elements.clearSearchOnHide) elements.clearSearchOnHide.checked = value === 'true';
     else if (key === 'clearNotesSearchOnHide' && elements.clearNotesSearchOnHide) elements.clearNotesSearchOnHide.checked = value === 'true';
     else if (key === 'hideAfterPaste' && elements.hideAfterPaste) elements.hideAfterPaste.checked = value !== 'false';
-    else if (key === 'windowOpenPosition' && elements.windowOpenPosition) elements.windowOpenPosition.value = value;
+    else if (key === 'windowOpenPosition' || key === 'cursorWindowProfile') syncWindowPreferences();
     else if (key === 'clipboardOpenFilter' && elements.clipboardOpenFilter) elements.clipboardOpenFilter.value = value;
     else if (key === 'notesOpenFilter' && elements.notesOpenFilter) {
       populateNotesOpenFilter(value);
     }
-    else if (key === 'clipboardQuickActions') {
-      applyQuickActionSettings(value);
-      if (window.ClipboardPanel) window.ClipboardPanel.loadHistory(false, true);
-    }
-    else if (key === 'clipboardQuickActionOrder') {
-      applyQuickActionOrder(value);
-      if (window.ClipboardPanel) window.ClipboardPanel.loadHistory(false, true);
+    else if (['alwaysAdmin', 'retentionKeepPinned', 'clipboardRememberPosition', 'notesRememberPosition'].includes(key)) elements[key].checked = value === 'true';
+    else if (/^(clipboard|notes)Quick(ActionOrder|Actions)$/.test(key)) {
+      const notes = key.startsWith('notes');
+      applyActions(notes ? 'notes' : 'clipboard');
+      if (notes) window.NotesPanel?.applyNoteActions();
+      else window.ClipboardPanel?.loadHistory(false, true);
     }
     else if (key === 'workspaceOpenMode' && elements.workspaceOpenMode) elements.workspaceOpenMode.value = value;
     else if (key === 'spaceKeyAction' && elements.spaceKeyAction) elements.spaceKeyAction.value = value;
@@ -685,6 +863,23 @@ const SettingsPanel = (() => {
     }
   }
 
+  function syncMonitoring() {
+    const enabled = currentSettings.clipboardMonitoring !== 'false';
+    elements.monitoring.checked = enabled;
+    elements.pollInterval.disabled = !enabled;
+    const status = document.getElementById('monitoring-status');
+    status.classList.toggle('paused', !enabled);
+    const label = status.querySelector('[data-i18n]');
+    label.dataset.i18n = enabled ? 'status.watching' : 'status.paused';
+    label.textContent = window.i18n.t(label.dataset.i18n);
+  }
+
+  function syncWindowPreferences() {
+    elements.windowOpenPosition.value = currentSettings.windowOpenPosition || 'remember';
+    elements.cursorProfile.value = currentSettings.cursorWindowProfile || 'compact';
+    document.getElementById('cursor-profile-row').classList.toggle('hidden', elements.windowOpenPosition.value !== 'cursor');
+  }
+
   async function resetWindowBounds() {
     const response = await window.api.resetWindowBounds();
     if (response?.success) {
@@ -697,48 +892,53 @@ const SettingsPanel = (() => {
     Utils.showToast(response?.error || 'Pencere sıfırlanamadı.', 'error');
   }
 
-  function applyQuickActionSettings(value) {
-    let selected = ['copy', 'pin', 'favorite', 'note', 'delete'];
-    try {
-      const parsed = JSON.parse(value || '[]');
-      if (Array.isArray(parsed)) selected = parsed;
-    } catch (err) {
-      // Keep safe defaults for legacy or manually edited settings.
+  function actionList(panel) {
+    return document.getElementById(panel === 'notes' ? 'notes-quick-action-settings-list' : 'quick-action-settings-list');
+  }
+
+  function applyActions(panel) {
+    const list = actionList(panel);
+    const rows = new Map([...list.children].map(row => [row.dataset.quickActionRow, row]));
+    const parse = suffix => {
+      try {
+        const value = JSON.parse(currentSettings[panel + suffix]);
+        if (Array.isArray(value)) return value;
+      } catch { /* use defaults */ }
+      return [...rows.keys()];
+    };
+    const focused = list.contains(document.activeElement) ? document.activeElement : null;
+    const selected = new Set(parse('QuickActions'));
+    for (const action of new Set([...parse('QuickActionOrder'), ...rows.keys()])) {
+      const row = rows.get(action);
+      if (!row) continue;
+      row.querySelector('input').checked = selected.has(action);
+      list.appendChild(row);
     }
-    elements.quickActionInputs.forEach((input) => {
-      input.checked = selected.includes(input.dataset.quickAction);
-    });
+    focused?.focus({ preventScroll: true });
   }
 
-  function getOrderedQuickActionInputs() {
-    if (!elements.quickActionList) return Array.from(elements.quickActionInputs);
-    return Array.from(elements.quickActionList.querySelectorAll('[data-quick-action]'));
-  }
-
-  function normalizeQuickActionOrder(value) {
-    const fallback = ['copy', 'pin', 'favorite', 'note', 'delete'];
-    try {
-      const parsed = JSON.parse(value || '[]');
-      if (!Array.isArray(parsed)) return fallback;
-      return [...new Set([...parsed.filter((item) => fallback.includes(item)), ...fallback])];
-    } catch {
-      return fallback;
-    }
-  }
-
-  function applyQuickActionOrder(value) {
-    if (!elements.quickActionList) return;
-    normalizeQuickActionOrder(value).forEach((action) => {
-      const row = elements.quickActionList.querySelector(`[data-quick-action-row="${action}"]`);
-      if (row) elements.quickActionList.appendChild(row);
-    });
-  }
-
-  function setupQuickActionSorting() {
-    if (!elements.quickActionList) return;
+  function setupQuickActionSorting(list, panel) {
+    if (!list) return;
     let draggedRow = null;
+    async function persistOrder() {
+      const order = [...list.children].map(row => row.dataset.quickActionRow);
+      if (!await saveSetting(panel + 'QuickActionOrder', JSON.stringify(order))) applyActions(panel);
+    }
+    list.addEventListener('keydown', async event => {
+      if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      const row = event.target.closest('[data-quick-action-row]');
+      if (!row) return;
+      event.preventDefault();
+      const up = event.key === 'ArrowUp';
+      const neighbor = up ? row.previousElementSibling : row.nextElementSibling;
+      if (!neighbor) return;
+      if (up) neighbor.before(row);
+      else neighbor.after(row);
+      event.target.focus();
+      await persistOrder();
+    });
 
-    elements.quickActionList.addEventListener('dragstart', (event) => {
+    list.addEventListener('dragstart', (event) => {
       const row = event.target.closest('[data-quick-action-row]');
       if (!row) return;
       draggedRow = row;
@@ -746,26 +946,24 @@ const SettingsPanel = (() => {
       event.dataTransfer.effectAllowed = 'move';
     });
 
-    elements.quickActionList.addEventListener('dragover', (event) => {
+    list.addEventListener('dragover', (event) => {
       event.preventDefault();
       if (!draggedRow) return;
       const target = event.target.closest('[data-quick-action-row]');
       if (!target || target === draggedRow) return;
       const rect = target.getBoundingClientRect();
       const insertAfter = event.clientY > rect.top + rect.height / 2;
-      elements.quickActionList.insertBefore(
+      list.insertBefore(
         draggedRow,
         insertAfter ? target.nextSibling : target
       );
     });
 
-    elements.quickActionList.addEventListener('dragend', async () => {
+    list.addEventListener('dragend', async () => {
       if (!draggedRow) return;
       draggedRow.classList.remove('dragging');
       draggedRow = null;
-      const order = getOrderedQuickActionInputs().map((input) => input.dataset.quickAction);
-      await saveSetting('clipboardQuickActionOrder', JSON.stringify(order), false);
-      if (window.ClipboardPanel) window.ClipboardPanel.loadHistory(false, true);
+      await persistOrder();
     });
   }
 
@@ -1029,11 +1227,13 @@ const SettingsPanel = (() => {
       ? (window.i18n ? window.i18n.t('settings.adminActive') : 'Aktif')
       : (window.i18n ? window.i18n.t('settings.adminNormal') : 'Normal');
     elements.adminStatus.classList.toggle('active', status.isAdministrator);
+    elements.alwaysAdmin.disabled = !status.canRelaunch;
     if (elements.restartAsAdminBtn) {
-      elements.restartAsAdminBtn.disabled = status.isAdministrator || !status.canRelaunch;
+      elements.restartAsAdminBtn.hidden = status.isAdministrator;
+      elements.restartAsAdminBtn.disabled = !status.canRelaunch;
       elements.restartAsAdminBtn.title = !status.canRelaunch
         ? (window.i18n ? window.i18n.t('settings.adminPackagedOnly') : 'Kurulu sürümde kullanılabilir.')
-        : '';
+        : window.i18n.t('settings.restartAsAdmin');
     }
   }
 
@@ -1049,12 +1249,13 @@ const SettingsPanel = (() => {
   }
 
   async function openSettingsModal() {
+    if (elements.modal.classList.contains('active')) return;
     await populateNotesOpenFilter(currentSettings.notesOpenFilter || 'preserve');
     elements.modal.classList.add('active');
     Utils.initFocusTrap(elements.modal);
-    
-    // İlk sekme varsayılan aktif
-    elements.tabs[0].click();
+    elements.search.focus({ preventScroll: true });
+    const current = [...elements.tabs].find(tab => tab.classList.contains('active'));
+    (current || elements.tabs[0]).click();
   }
 
   function closeSettingsModal() {
@@ -1064,6 +1265,7 @@ const SettingsPanel = (() => {
 
   return {
     init,
+    refreshCategories: () => populateNotesOpenFilter(currentSettings.notesOpenFilter || 'preserve'),
     openSettingsModal,
     closeSettingsModal,
     applyTheme,

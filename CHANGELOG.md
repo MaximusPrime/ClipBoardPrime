@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.8...v1.0.9) - 2027-01-01
+
+### Changed
+
+- **Pause clipboard monitoring** from the tray menu or Advanced settings. The pause survives restarts. An orange indicator shows when capture is off. Resume starts with the next copy.
+- **Compact and Wide** remember separate sizes and positions. Choose either mode in General settings or the tray menu. Opening next to the pointer keeps your saved position.
+- **Search settings** and configure Clipboard and Notes separately. Choose how to return from the tray, reorder note actions, protect pinned items and favorites from automatic expiry, and disable or reset shortcuts.
+- **Large previews** open at a consistent size even for short items. Expand to full screen, edit clipboard text or write in a roomier note editor. Pressing **E** to edit a note leaves its title intact.
+- **Administrator mode** can be requested on every launch with Windows consent. The restart action disappears when already elevated.
+
 ## [1.0.8](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.7...v1.0.8) - 2026-12-31
 
 ### Changed
