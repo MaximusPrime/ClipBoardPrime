@@ -5,7 +5,7 @@
 - **Control previews with the keyboard or mouse.** When Space is set to preview, press it to open a card and again to return to it. Holding the key no longer toggles the preview repeatedly. You can also press Esc, use the larger close target or middle-click. Turn middle-click off separately in Clipboard and Notes settings.
 - **Read at your preferred size.** Clipboard previews follow the interface text size, including code. Maximize the main window for a larger preview or drag the bottom-right corner to resize it.
 
-![User Guide in Settings](https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/user-guide.png)
+<img src="https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/user-guide.png" alt="User Guide in Settings" width="540" />
 
 ### Also included from v1.0.10
 
@@ -29,15 +29,15 @@
 <details>
 <summary>View five settings screenshots</summary>
 
-![Compact and Wide modes](https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/window-modes.png)
+<img src="https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/window-modes.png" alt="Compact and Wide modes" width="540" />
 
-![Clipboard monitoring](https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/monitoring.png)
+<img src="https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/monitoring.png" alt="Clipboard monitoring" width="540" />
 
-![Clipboard retention](https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/retention.png)
+<img src="https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/retention.png" alt="Clipboard retention" width="540" />
 
-![Note card actions](https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/note-actions.png)
+<img src="https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/note-actions.png" alt="Note card actions" width="540" />
 
-![Keyboard shortcuts](https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/shortcuts.png)
+<img src="https://raw.githubusercontent.com/MaximusPrime/ClipBoardPrime/v1.0.11/website/public/images/screenshots/shortcuts.png" alt="Keyboard shortcuts" width="540" />
 
 </details>
 
