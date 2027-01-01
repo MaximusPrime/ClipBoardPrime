@@ -53,6 +53,9 @@
           </button>
         </div>
         <button class="titlebar-btn" id="theme-toggle" data-tooltip="Tema Değiştir" data-i18n="[data-tooltip]tooltip.changeTheme" aria-label="Temayı değiştir"></button>
+        <button class="titlebar-btn" id="guide-btn" type="button" aria-haspopup="dialog" aria-keyshortcuts="F1" data-i18n="[aria-label]guide.title [data-tooltip]guide.help">
+          <svg class="icon-svg guide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.8 8.7a3.3 3.3 0 0 1 6.5.7c0 2.5-3.3 2.6-3.3 5"/><circle cx="12" cy="17.6" r="1.3" fill="currentColor" stroke="none"/></svg>
+        </button>
         <button class="titlebar-btn" id="settings-btn" data-tooltip="Ayarlar" data-i18n="[data-tooltip]tooltip.settings" aria-label="Ayarlar">
           <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         </button>
@@ -145,16 +148,18 @@
           </button>
         </div>
         </div>
-        <div class="clipboard-keyboard-help" aria-label="Pano kartı klavye kısayolları">
-          <span><kbd>C</kbd> <span data-i18n="keyboard.copy">Kopyala</span></span>
-          <span><kbd>P</kbd> <span data-i18n="keyboard.pin">Sabitle</span></span>
-          <span><kbd>F</kbd> <span data-i18n="keyboard.favorite">Favori</span></span>
-          <span><kbd>N</kbd> <span data-i18n="keyboard.note">Nota aktar</span></span>
-          <span><kbd>Del</kbd> <span data-i18n="keyboard.delete">Sil</span></span>
-        </div>
-
         <div id="clipboard-list">
           <!-- Clipboard items rendered here by JS -->
+        </div>
+        <div class="clipboard-keyboard-help" aria-label="Pano kartı klavye kısayolları">
+          <div class="shortcut-hints">
+            <span><kbd>C</kbd> <span data-i18n="keyboard.copy">Kopyala</span></span>
+            <span><kbd>P</kbd> <span data-i18n="keyboard.pin">Sabitle</span></span>
+            <span><kbd>F</kbd> <span data-i18n="keyboard.favorite">Favori</span></span>
+            <span><kbd>N</kbd> <span data-i18n="keyboard.note">Nota aktar</span></span>
+            <span><kbd>Del</kbd> <span data-i18n="keyboard.delete">Sil</span></span>
+          </div>
+          <button type="button" class="guide-all" aria-haspopup="dialog" data-i18n="[title]guide.help"><svg class="icon-svg guide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.8 8.7a3.3 3.3 0 0 1 6.5.7c0 2.5-3.3 2.6-3.3 5"/><circle cx="12" cy="17.6" r="1.3" fill="currentColor" stroke="none"/></svg><span data-i18n="guide.title">Kullanım Rehberi</span></button>
         </div>
       </section>
 
@@ -192,15 +197,18 @@
           <div id="notes-category-filters"></div>
         </div>
 
-        <div class="clipboard-keyboard-help" aria-label="Not kartı klavye kısayolları">
-          <span><kbd>C</kbd> <span data-i18n="keyboard.copy">Kopyala</span></span>
-          <span><kbd>E</kbd> <span data-i18n="keyboard.edit">Düzenle</span></span>
-          <span><kbd>P</kbd> <span data-i18n="keyboard.pin">Sabitle</span></span>
-          <span><kbd>F</kbd> <span data-i18n="keyboard.favorite">Favori</span></span>
-          <span><kbd>Del</kbd> <span data-i18n="keyboard.delete">Sil</span></span>
-        </div>
         <div id="notes-list">
           <!-- Note items rendered here by JS -->
+        </div>
+        <div class="clipboard-keyboard-help" aria-label="Not kartı klavye kısayolları">
+          <div class="shortcut-hints">
+            <span><kbd>C</kbd> <span data-i18n="keyboard.copy">Kopyala</span></span>
+            <span><kbd>E</kbd> <span data-i18n="keyboard.edit">Düzenle</span></span>
+            <span><kbd>P</kbd> <span data-i18n="keyboard.pin">Sabitle</span></span>
+            <span><kbd>F</kbd> <span data-i18n="keyboard.favorite">Favori</span></span>
+            <span><kbd>Del</kbd> <span data-i18n="keyboard.delete">Sil</span></span>
+          </div>
+          <button type="button" class="guide-all" aria-haspopup="dialog" data-i18n="[title]guide.help"><svg class="icon-svg guide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.8 8.7a3.3 3.3 0 0 1 6.5.7c0 2.5-3.3 2.6-3.3 5"/><circle cx="12" cy="17.6" r="1.3" fill="currentColor" stroke="none"/></svg><span data-i18n="guide.title">Kullanım Rehberi</span></button>
         </div>
       </section>
 
@@ -249,6 +257,10 @@
             <button class="settings-tab" id="tab-shortcuts" data-tab="shortcuts" role="tab" aria-controls="settings-shortcuts" aria-selected="false" tabindex="-1" type="button">
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>
               <span data-i18n="settings.tabShortcuts">Kısayollar</span>
+            </button>
+            <button class="settings-tab" id="tab-guide" data-tab="guide" role="tab" aria-controls="settings-guide" aria-selected="false" tabindex="-1" type="button">
+              <svg class="icon-svg guide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.8 8.7a3.3 3.3 0 0 1 6.5.7c0 2.5-3.3 2.6-3.3 5"/><circle cx="12" cy="17.6" r="1.3" fill="currentColor" stroke="none"/></svg>
+              <span data-i18n="guide.title">Kullanım Rehberi</span>
             </button>
             <button class="settings-tab" id="tab-advanced" data-tab="advanced" role="tab" aria-controls="settings-advanced" aria-selected="false" tabindex="-1" type="button">
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6ZM8 12l3 3 5-6"/></svg>
@@ -478,7 +490,7 @@
               <div class="setting-row">
                 <div class="setting-label">
                   <span data-i18n="settings.clipboardClickOpensPreviewLabel">Panoda tek tıkla önizleme</span>
-                  <small data-i18n="settings.clipboardClickOpensPreviewDesc">Pano kartına tek tıklayınca hızlı önizleme açılsın. Akordiyon yalnızca alttaki ok ile açılır/kapanır</small>
+                  <small data-i18n="settings.clipboardClickOpensPreviewDesc">Pano kartına tek tıklayınca hızlı önizlemeyi açar.</small>
                 </div>
                 <div class="setting-value">
                   <label class="toggle-switch">
@@ -495,6 +507,18 @@
                 <div class="setting-value">
                   <label class="toggle-switch">
                     <input type="checkbox" id="setting-clipboard-double-click-paste" aria-label="Panoda çift tıkla yapıştır" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span id="clipboard-middle-click-label" data-i18n="settings.middleClickCloseLabel">Orta tuşla önizlemeyi kapat</span>
+                  <small id="clipboard-middle-click-desc" data-i18n="settings.clipboardMiddleClickCloseDesc">Fare tekerleğine basarak pano önizlemesini kapatın.</small>
+                </div>
+                <div class="setting-value">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-clipboard-middle-click-close" aria-labelledby="clipboard-middle-click-label" aria-describedby="clipboard-middle-click-desc" checked>
                     <span class="toggle-slider"></span>
                   </label>
                 </div>
@@ -643,8 +667,8 @@
               <h4 class="setting-group-title" data-i18n="settings.groupInteraction">Etkileşim</h4>
               <div class="setting-row">
                 <div class="setting-label">
-                  <span data-i18n="settings.noteContentClickOpensModalLabel">Not içeriğine tıklayınca detay</span>
-                  <small data-i18n="settings.noteContentClickOpensModalDesc">Akordiyon açıkken not gövdesine tıklayınca detay açılsın. Başlığa tıklayınca daraltılır</small>
+                  <span data-i18n="settings.noteContentClickOpensModalLabel">Tek tıkla notu önizle</span>
+                  <small data-i18n="settings.noteContentClickOpensModalDesc">Not kartına tek tıklayınca notun tamamını gösterir.</small>
                 </div>
                 <div class="setting-value">
                   <label class="toggle-switch">
@@ -656,11 +680,23 @@
               <div class="setting-row">
                 <div class="setting-label">
                   <span data-i18n="settings.noteDoubleClickOpensModalLabel">Başlığa çift tıkla notu aç</span>
-                  <small data-i18n="settings.noteDoubleClickOpensModalDesc">Not başlığına çift tıklayınca detay açılsın. İçerik tıkı açıksa genelde kapalı bırakın</small>
+                  <small data-i18n="settings.noteDoubleClickOpensModalDesc">Tek tıkla önizleme kapalıyken not başlığına çift tıklayarak notu açabilirsiniz.</small>
                 </div>
                 <div class="setting-value">
                   <label class="toggle-switch">
                     <input type="checkbox" id="setting-note-double-click-opens-modal" aria-label="Başlığa çift tıkla notu aç">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="setting-label">
+                  <span id="note-middle-click-label" data-i18n="settings.middleClickCloseLabel">Orta tuşla önizlemeyi kapat</span>
+                  <small id="note-middle-click-desc" data-i18n="settings.noteMiddleClickCloseDesc">Fare tekerleğine basarak not önizlemesini kapatın.</small>
+                </div>
+                <div class="setting-value">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-note-middle-click-close" aria-labelledby="note-middle-click-label" aria-describedby="note-middle-click-desc" checked>
                     <span class="toggle-slider"></span>
                   </label>
                 </div>
@@ -748,6 +784,7 @@
               </div>
             </div>
           </div>
+          <div class="settings-section" id="settings-guide" role="tabpanel" aria-labelledby="tab-guide"></div>
           <div class="settings-section" id="settings-advanced" role="tabpanel" aria-labelledby="tab-advanced">
             <div class="setting-group">
               <h4 class="setting-group-title" data-i18n="settings.groupSecurity">Güvenlik ve yetki</h4>
@@ -858,7 +895,7 @@
                 <img src="../assets/maximus-prime-software.png" alt="Maximus Prime Software Logo" class="about-logo-img">
               </div>
               <h3 class="about-app-title" id="about-app-title">ClipBoardPrime</h3>
-              <p class="about-app-version" id="about-app-version">Sürüm 1.0.10</p>
+              <p class="about-app-version" id="about-app-version">Sürüm 1.0.11</p>
               
               <div class="update-card">
                 <strong id="update-status" role="status"></strong>
@@ -1084,13 +1121,11 @@
             <span class="modal-title-text" id="note-detail-title-text">Not Detayı</span>
           </h3>
           <div class="modal-header-actions">
-            <button class="modal-action-btn" id="note-detail-expand-btn" type="button" aria-label="Büyüt" data-i18n="[aria-label]preview.expand" data-tooltip="Büyüt">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
-            </button>
+            <kbd title="Space">Space</kbd>
             <button class="modal-close" id="note-detail-close-btn" aria-label="Not detay modalını kapat" type="button">✕</button>
           </div>
         </div>
-        <div class="modal-body detail-dialog-body">
+        <div class="modal-body detail-dialog-body" tabindex="0">
           <div id="note-detail-category-tag" class="detail-dialog-tag"></div>
           <div id="note-detail-content" class="detail-dialog-content"></div>
         </div>
@@ -1249,6 +1284,27 @@
     <button type="button" class="btn btn-default" id="cancel-update" data-i18n="btn.cancel"></button>
   </dialog>
 
+  <dialog id="usage-guide" aria-labelledby="guide-title">
+    <header>
+      <h2 id="guide-title" data-i18n="guide.title">Kullanım Rehberi</h2>
+      <kbd>F1</kbd>
+      <button type="button" class="modal-close" data-i18n="[aria-label]btn.close">✕</button>
+    </header>
+    <div id="guide-content">
+      <label class="guide-search">
+        <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="guide-query" type="search" autocomplete="off" spellcheck="false" autofocus data-i18n="[placeholder]guide.search [aria-label]guide.search">
+      </label>
+      <div role="tablist" data-i18n="[aria-label]guide.title">
+        <button type="button" role="tab" id="guide-keyboard" aria-controls="guide-results" data-i18n="guide.keyboard"></button>
+        <button type="button" role="tab" id="guide-mouse" aria-controls="guide-results" data-i18n="guide.mouse"></button>
+        <button type="button" role="tab" id="guide-clipboard" aria-controls="guide-results" data-i18n="nav.clipboardShort"></button>
+        <button type="button" role="tab" id="guide-notes" aria-controls="guide-results" data-i18n="nav.notesShort"></button>
+      </div>
+      <div id="guide-results" role="tabpanel" tabindex="0"></div>
+    </div>
+  </dialog>
+
   <!-- Scripts -->
   <script src="../lib/content-utils.js"></script>
   <script src="./js/utils.js"></script>
@@ -1257,6 +1313,7 @@
   <script src="./js/notes-panel.js"></script>
   <script src="./js/settings.js"></script>
   <script src="./js/onboarding.js"></script>
+  <script src="./js/guide.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

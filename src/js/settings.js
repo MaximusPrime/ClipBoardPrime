@@ -5,7 +5,10 @@
 'use strict';
 
 const SettingsPanel = (() => {
+  const middleClickKeys = ['clipboardMiddleClickClose', 'noteMiddleClickClose'];
   const elements = {
+    clipboardMiddleClickClose: document.getElementById('setting-clipboard-middle-click-close'),
+    noteMiddleClickClose: document.getElementById('setting-note-middle-click-close'),
     modal: document.getElementById('settings-modal'),
     closeBtn: document.getElementById('settings-close-btn'),
     footerCloseBtn: document.getElementById('settings-footer-close-btn'),
@@ -254,6 +257,11 @@ const SettingsPanel = (() => {
       bar.scrollLeft += event.deltaY;
     }, { passive: false });
 
+    revealSetting = control => {
+      const panel = control.closest('.settings-section');
+      reveal(document.getElementById(panel.getAttribute('aria-labelledby')), control.closest('.setting-row'));
+    };
+
     function reveal(tab, row) {
       tab.click();
       if (row instanceof HTMLDetailsElement) row.open = true;
@@ -413,6 +421,14 @@ const SettingsPanel = (() => {
     if (elements.noteContentClickOpensModal) {
       elements.noteContentClickOpensModal.addEventListener('change', (e) => {
         saveSetting('noteContentClickOpensModal', String(e.target.checked));
+      });
+    }
+    for (const key of middleClickKeys) {
+      const toggle = elements[key];
+      toggle.addEventListener('change', async () => {
+        if (!await saveSetting(key, String(toggle.checked))) {
+          toggle.checked = currentSettings[key] !== 'false';
+        }
       });
     }
     if (elements.noteDoubleClickOpensModal) {
@@ -665,6 +681,9 @@ const SettingsPanel = (() => {
         if (elements.noteDoubleClickOpensModal) {
           elements.noteDoubleClickOpensModal.checked = currentSettings.noteDoubleClickOpensModal === 'true';
         }
+        for (const key of middleClickKeys) {
+          elements[key].checked = currentSettings[key] !== 'false';
+        }
         if (elements.keyboardHelp) {
           elements.keyboardHelp.checked = currentSettings.showKeyboardHelp !== 'false';
         }
@@ -840,6 +859,9 @@ const SettingsPanel = (() => {
     else if (key === 'spaceKeyAction' && elements.spaceKeyAction) elements.spaceKeyAction.value = value;
     else if (key === 'clipboardClickOpensPreview' && elements.clipboardClickOpensPreview) {
       elements.clipboardClickOpensPreview.checked = value !== 'false';
+    }
+    else if (middleClickKeys.includes(key)) {
+      elements[key].checked = value !== 'false';
     }
     else if (key === 'clipboardDoubleClickPaste' && elements.clipboardDoubleClickPaste) {
       elements.clipboardDoubleClickPaste.checked = value !== 'false';
@@ -1248,6 +1270,12 @@ const SettingsPanel = (() => {
     if (!response?.success) Utils.showToast(response?.error || 'Yeniden başlatılamadı', 'error');
   }
 
+  let revealSetting;
+  async function openSetting(id) {
+    await openSettingsModal();
+    revealSetting(document.getElementById(id));
+  }
+
   async function openSettingsModal() {
     if (elements.modal.classList.contains('active')) return;
     await populateNotesOpenFilter(currentSettings.notesOpenFilter || 'preserve');
@@ -1266,6 +1294,7 @@ const SettingsPanel = (() => {
   return {
     init,
     refreshCategories: () => populateNotesOpenFilter(currentSettings.notesOpenFilter || 'preserve'),
+    openSetting,
     openSettingsModal,
     closeSettingsModal,
     applyTheme,

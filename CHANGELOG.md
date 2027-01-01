@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.11](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.10...v1.0.11) - 2027-01-02
+
+### Added
+
+- **Find a shortcut or mouse action.** Press **F1**, click **?**, or choose **User Guide** below the list or in Settings. Search across Keyboard, Mouse, Clipboard and Notes. The guide shows your current shortcuts and disabled actions. Use the gear beside an action to change its setting.
+
+### Changed
+
+- **Read without losing your place.** Clipboard and Notes cards show up to two lines. Single-click a card to open the full preview without expanding the list. You can still double-click clipboard text to paste it. Both actions follow your preferences.
+- **Control previews with the keyboard or mouse.** When Space is set to preview, press it to open a card and again to return to it. Holding the key no longer toggles the preview repeatedly. You can also press Esc, use the larger close target or middle-click. Turn middle-click off separately in Clipboard and Notes settings.
+- **Read at your preferred size.** Clipboard previews follow the interface text size, including code. Maximize the main window for a larger preview or drag the bottom-right corner to resize it.
+
 ## [1.0.10](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...v1.0.10) - 2027-01-01
 
 ### Changed

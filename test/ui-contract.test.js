@@ -188,8 +188,6 @@ test('temel etkileşimler klavye ve ekran okuyucu desteği taşır', () => {
   assert.match(app, /setupKeyboardShortcuts/);
   assert.match(html, /id="toast-container" role="status" aria-live="polite"/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.doesNotMatch(read('src/js/clipboard-panel.js'), /<div class="accordion-view-more"/);
-  assert.doesNotMatch(read('src/js/notes-panel.js'), /<div class="accordion-(?:view-more|close-btn)"/);
 });
 
 test('Space önizlemesi metin seçimi sırasında açık kalır', () => {
@@ -211,7 +209,7 @@ test('hover kart seçimi ve göz önizleme butonu', () => {
   assert.match(notes, /Utils\.hoverSelectCard\(el\)/);
   assert.match(clip, /preview-btn eye-action-btn/);
   assert.match(notes, /detail-btn eye-action-btn/);
-  assert.match(notes, /e\.key !== ' ' && e\.key !== 'Escape'/);
+  assert.match(notes, /if \(!e\.repeat\) closeDetailModal\(\)/);
   assert.doesNotMatch(html, /setting-hover-preview/);
   assert.doesNotMatch(clip, /hoverPreviewEnabled/);
 });
@@ -237,23 +235,11 @@ test('etkileşim ayarları pano ve notlarda ayrı bağlı', () => {
   assert.match(notes, /noteContentClickOpensModal/);
   assert.match(notes, /noteDoubleClickOpensModal !== 'true'/);
   assert.match(notes, /spaceAction === 'copy'/);
-  assert.match(notes, /isHeaderClick/);
   assert.match(clip, /clipboardClickOpensPreview/);
   assert.match(clip, /clipboardDoubleClickPaste/);
   assert.match(clip, /openPinnedQuickPreview\(item, el\)/);
-  assert.doesNotMatch(clip, /clip-item-meta[\s\S]{0,80}collapseCard/);
 });
 
-test('pano Devamını Gör eylemi ayrı modal yerine Space önizlemesini kullanır', () => {
-  const source = read('src/js/clipboard-panel.js');
-  const viewMoreBlock = source.match(
-    /const viewMoreBtn = el\.querySelector\('\.accordion-view-more'\);([\s\S]*?)\n    \}/
-  );
-  assert.ok(viewMoreBlock, 'Devamını Gör olay bloğu bulunamadı');
-  assert.match(viewMoreBlock[1], /openPinnedQuickPreview\(item, el\)/);
-  assert.doesNotMatch(viewMoreBlock[1], /openClipDetailModal/);
-  assert.match(source, /event\.key !== 'Escape' && event\.key !== ' '/);
-});
 
 test('Önizleme içerik uzunluğundan bağımsız olarak büyük açılır', () => {
   const source = read('src/js/clipboard-panel.js');
@@ -263,26 +249,21 @@ test('Önizleme içerik uzunluğundan bağımsız olarak büyük açılır', () 
   assert.ok(positionBlock, 'positionQuickPreview fonksiyonu bulunamadı');
   assert.match(positionBlock[1], /vw - margin - width/);
   assert.match(positionBlock[1], /vh - margin - height/);
-  assert.match(positionBlock[1], /previewExpanded \? 0 : 8/);
+  assert.match(positionBlock[1], /const margin = 8/);
   assert.doesNotMatch(positionBlock[1], /scrollHeight|COMPACT_MAX_WIDTH/);
-  assert.match(source, /setPreviewFullscreen\(previewExpanded\)/);
-  assert.match(read('src/js/notes-panel.js'), /setPreviewFullscreen\(detailExpanded\)/);
   assert.doesNotMatch(positionBlock[1], /owner\.getBoundingClientRect/);
 });
 
-test('hızlı önizleme büyütme, boyutlandırma ve kapanınca sıfırlama sunar', () => {
+test('hızlı önizleme boyutlandırma ve kapanınca sıfırlama sunar', () => {
   const source = read('src/js/clipboard-panel.js');
   const css = read('src/styles/main.css');
-  assert.match(source, /let previewExpanded = false/);
-  assert.match(source, /function togglePreviewExpanded\(\)/);
   assert.match(source, /function startPreviewResize\(/);
   assert.match(source, /function scheduleQuickPreviewRelayout\(\)/);
-  assert.match(source, /data-preview-expand/);
+  assert.doesNotMatch(source, /data-preview-expand|togglePreviewExpanded/);
   assert.match(source, /data-preview-close/);
   assert.match(source, /data-preview-resize/);
-  assert.match(source, /previewExpanded = false;\s*previewCustomSize = null/);
+  assert.match(source, /previewPinned = false;\s*previewCustomSize = null/);
   assert.match(source, /visualViewport/);
-  assert.match(css, /\.clipboard-quick-preview\.is-expanded/);
   assert.match(css, /max-width:\s*calc\(100vw - 16px\)/);
   assert.match(css, /max-height:\s*calc\(100vh - 16px\)/);
   assert.match(css, /\.clipboard-quick-preview-resize/);
@@ -298,12 +279,13 @@ test('not ve pano detay modalları viewport ile dinamik büyür', () => {
   assert.match(css, /\.detail-dialog\s*\{[^}]*max-height:\s*calc\(100vh/s);
   assert.match(css, /\.detail-dialog-body\s*\{[^}]*max-height:\s*none/s);
   assert.doesNotMatch(css, /\.detail-dialog-body\s*\{\s*max-height:\s*400px/);
-  assert.match(html, /id="note-detail-expand-btn"/);
+  assert.doesNotMatch(html, /id="note-detail-expand-btn"/);
+  assert.match(html, /id="note-detail-modal"[^]*?<kbd title="Space">Space<\/kbd>/);
   assert.match(html, /id="note-detail-resize"/);
-  assert.match(notes, /function toggleDetailExpanded\(\)/);
+  assert.doesNotMatch(notes, /toggleDetailExpanded/);
   assert.match(notes, /function applyDetailDialogSize\(\)/);
   assert.match(notes, /function resetDetailDialogSize\(\)/);
-  assert.match(notes, /detailExpanded = false;\s*detailCustomSize = null/);
+  assert.match(notes, /function resetDetailDialogSize\(\) \{\s*detailCustomSize = null/);
 });
 
 test('Pano ve Notlar geçiş kontrolü başlık çubuğunda geometrik olarak ortalanır', () => {
@@ -358,27 +340,17 @@ test('veri konumu taşmaz ve hover seçimi arama/modal odağından çalmaz', () 
   assert.match(notes, /Utils\.hoverSelectCard\(el\)/);
 });
 
-test('pano ve not kartları tutarlı animasyonlu genişletme kontrolü kullanır', () => {
-  const notes = read('src/js/notes-panel.js');
-  const clipboard = read('src/js/clipboard-panel.js');
-  const css = read('src/styles/main.css');
-  assert.match(notes, /note-accordion-open-btn/);
-  assert.match(notes, /discovery-chevron/);
-  assert.match(clipboard, /class="icon-svg expand-icon"/);
-  assert.match(css, /@keyframes chevronInvite/);
-  assert.match(css, /\.clip-item > \.expand-btn\s*\{[^}]*left:\s*50%/s);
-});
-
-test('kompakt not akordiyonu tam detay görünümünün yerini alacak kadar uzamaz', () => {
-  const css = read('src/styles/main.css');
-  assert.match(css, /\.note-item\.accordion-open \.note-item-accordion\s*\{[^}]*max-height:\s*190px/s);
-  assert.match(css, /\.note-item-accordion-content\s*\{[^}]*max-height:\s*150px[^}]*overflow:\s*hidden/s);
+test('pano ve not kartlarında yalnızca kısa özet ve doğrudan önizleme var', () => {
+  for (const file of ['src/js/notes-panel.js', 'src/js/clipboard-panel.js', 'src/styles/main.css']) {
+    assert.doesNotMatch(read(file), /accordion|has-expand|chevronInvite/i);
+  }
+  assert.match(read('src/js/notes-panel.js'), /class="note-item-preview"/);
+  assert.match(read('src/styles/main.css'), /\.note-item-preview,\s*\.clip-item-preview\s*\{[^}]*-webkit-line-clamp: 2/);
 });
 
 test('pano kartları içerik uzunluğundan bağımsız kompakt özet gösterir', () => {
   const css = read('src/styles/main.css');
   assert.match(css, /\.clip-item-preview\s*\{[^}]*max-height:\s*2\.9em[^}]*-webkit-line-clamp:\s*2/s);
-  assert.match(css, /\.clip-item\.accordion-open \.clip-item-preview\s*\{[^}]*max-height:\s*112px/s);
   assert.match(css, /\.clip-item-image-preview\s*\{[^}]*height:\s*56px/s);
 });
 
@@ -566,19 +538,20 @@ test('aktif pencereye yapıştırma sıralı ve doğrulanmış hedefe güvenli b
   assert.doesNotMatch(source, /mshta|WScript\.Shell|SendKeys/);
 });
 
-test('ayarlar yedi sekmede doğru denetimleri içerir', () => {
+test('ayarlar sekiz sekmede doğru denetimleri içerir', () => {
   const html = read('src/index.html');
   const panels = {
     general: ['setting-theme', 'setting-language', 'reset-window-bounds-btn'],
     clipboard: ['setting-clipboard-open-filter', 'quick-action-settings-list', 'setting-history-limit', 'setting-retention-days', 'setting-hide-after-paste'],
     notes: ['setting-notes-open-filter', 'notes-quick-action-settings-list', 'settings-categories'],
     shortcuts: ['setting-shortcut', 'setting-notes-shortcut', 'setting-space-key-action'],
+    guide: ['settings-guide'],
     advanced: ['setting-sensitive', 'restart-as-admin-btn', 'setting-poll-interval'],
     data: ['change-data-location-btn', 'export-data-btn'],
     about: ['check-updates', 'about-app-version'],
   };
   const sections = html.split(/<div class="settings-section(?: active)?"/).slice(1);
-  assert.equal(sections.length, 7);
+  assert.equal(sections.length, 8);
   Object.entries(panels).forEach(([key, controls], index) => {
     assert.ok(html.includes(`aria-controls="settings-${key}"`));
     assert.ok(sections[index].includes(`aria-labelledby="tab-${key}"`));

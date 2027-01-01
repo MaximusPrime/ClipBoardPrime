@@ -42,6 +42,7 @@ module.exports = async (win, openTrayPopup) => {
     ['clipboard', '#setting-retention-days', 'retention'],
     ['notes', '#notes-quick-action-settings-list', 'note-actions'],
     ['shortcuts', null, 'shortcuts'],
+    ['guide', null, 'user-guide'],
   ]) {
     await run(`document.getElementById('tab-${tab}').click();
       document.querySelector('#settings-modal .modal-body').scrollTop = 0`);

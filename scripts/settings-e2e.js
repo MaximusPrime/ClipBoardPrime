@@ -14,7 +14,7 @@ module.exports = async function exerciseSettings(win) {
       const check = (ok, msg) => { if (!ok) throw new Error('Settings ' + innerWidth + ' / ' + msg); };
       const tabs = document.querySelectorAll('.settings-tab');
       const body = get('settings-modal').querySelector('.modal-body');
-      check(tabs.length === 7, 'tab count');
+      check(tabs.length === 8, 'tab count');
       check(getComputedStyle(tabs[0].parentElement).flexDirection === (innerWidth > 768 ? 'column' : 'row'), 'orientation');
       if (innerWidth <= 450) {
         get('settings-next').click();
@@ -27,6 +27,46 @@ module.exports = async function exerciseSettings(win) {
           await new Promise(resolve => setTimeout(resolve, 20));
         }
         check(window.i18n.getLanguage() === lang, 'language ' + lang);
+        const guide = get('usage-guide');
+        const results = get('guide-results');
+        const search = get('guide-query');
+        const press = key => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        press('F1');
+        check(guide.open && document.activeElement === search, 'guide shortcut');
+        for (const tab of guide.querySelectorAll('[role=tab]')) {
+          tab.click();
+          check(results.children.length > 0 && !results.innerText.includes('guide.'), 'guide content ' + tab.id);
+          check(results.scrollWidth <= results.clientWidth + 1 && guide.scrollWidth <= guide.clientWidth + 1, 'guide overflow ' + lang + tab.id);
+        }
+        const settings = window.App.settings;
+        const original = { spaceKeyAction: settings.spaceKeyAction, globalShortcut: settings.globalShortcut };
+        for (const [mode, suffix] of [['copy', 'Copy'], ['preview', 'Preview'], ['workspace', 'Workspace']]) {
+          settings.spaceKeyAction = mode;
+          settings.globalShortcut = mode === 'copy' ? '' : 'Ctrl+Alt+K';
+          get('guide-keyboard').click();
+          const row = id => results.querySelector('[data-setting="setting-' + id + '"]').closest('.guide-row');
+          check(row('space-key-action').textContent.includes(window.i18n.t('settings.spaceKey' + suffix)), 'dynamic Space');
+          check(mode === 'copy' ? row('shortcut').classList.contains('guide-off') :
+            row('shortcut').textContent.includes('Ctrl+Alt+K'), 'dynamic global shortcut');
+        }
+        Object.assign(settings, original);
+        search.value = 'Ctrl+Shift+M';
+        search.dispatchEvent(new Event('input'));
+        check(results.querySelectorAll('.guide-row').length === 1, 'cross-tab shortcut search');
+        press('Escape');
+        check(!guide.open && get('settings-modal').classList.contains('active'), 'guide Escape');
+        get('guide-btn').click();
+        get('guide-mouse').click();
+        results.querySelector('[data-setting="setting-note-middle-click-close"]').click();
+        await Promise.resolve();
+        check(!guide.open && get('tab-notes').classList.contains('active'), 'guide settings link');
+        get('tab-guide').click();
+        check(get('settings-guide').contains(results) && results.offsetHeight > 0, 'inline guide');
+        get('guide-mouse').click();
+        check(results.scrollWidth <= results.clientWidth + 1, 'inline mouse overflow');
+        results.querySelector('[data-setting="setting-clipboard-middle-click-close"]').click();
+        await Promise.resolve();
+        check(get('tab-clipboard').classList.contains('active'), 'inline guide link');
         for (const tab of tabs) {
           tab.click();
           const panel = get(tab.getAttribute('aria-controls'));
@@ -80,6 +120,16 @@ module.exports = async function exerciseSettings(win) {
       get('tab-general').click();
       body.scrollTop = 0;
     })()`);
+    if (process.env.CBP_GUIDE_QA) {
+      for (const name of ['guide', 'strip']) {
+        if (name === 'guide') await run("document.getElementById('tab-guide').click()");
+        else await run('window.SettingsPanel.closeSettingsModal()');
+        await wait(250);
+        const image = await win.webContents.capturePage();
+        require('node:fs').writeFileSync(require('node:path').join(process.env.CBP_GUIDE_QA, name + width + '.png'), image.toPNG());
+      }
+      await run("window.SettingsPanel.openSettingsModal().then(() => document.getElementById('tab-general').click())");
+    }
     if (process.env.CBP_SETTINGS_QA) {
       for (const tab of ['general', 'clipboard', 'notes', 'shortcuts', 'advanced']) {
         await run(`document.getElementById('tab-${tab}').click();

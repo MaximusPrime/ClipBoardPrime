@@ -334,6 +334,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   'noteContentClickOpensModal',
   'clipboardDoubleClickPaste',
   'noteDoubleClickOpensModal',
+  'clipboardMiddleClickClose', 'noteMiddleClickClose',
   'interactionSettingsMigrated',
   'showKeyboardHelp',
   'retentionDays', 'retentionKeepFavorites', 'retentionTypeRules',
@@ -1276,6 +1277,13 @@ async function runE2EScenarios() {
   await require('./scripts/profiles-e2e')(mainWindow, openTrayPopup, BrowserWindow);
   if (createPausedIcon().isEmpty()) throw new Error('Missing pause indicator');
   if (process.env.CBP_RELEASE_SHOTS) await require('./scripts/release-shots')(mainWindow, openTrayPopup);
+  // E2E sırasında gerçek panoya veya başka bir uygulamaya yazma.
+  const testPastes = [];
+  ipcMain.removeHandler('paste-to-active-window');
+  ipcMain.handle('paste-to-active-window', (_event, params) => {
+    testPastes.push(params);
+    return { success: true };
+  });
   const exerciseSelection = require('./scripts/selection-e2e');
   for (const panel of ['clipboard', 'notes']) {
     applyWorkspaceMode(panel);
@@ -1287,6 +1295,10 @@ async function runE2EScenarios() {
     await mainWindow.webContents.executeJavaScript(
       `(${exerciseSelection.toString()})('${panel}', ${github.id}, ${general})`
     );
+  }
+
+  if (testPastes.length !== 1 || !testPastes[0].content?.startsWith('E2E ')) {
+    throw new Error('Clipboard double-click paste failed');
   }
 
   applyWorkspaceMode('clipboard');
@@ -3099,11 +3111,6 @@ function registerIPCHandlers() {
     }
   });
 
-  ipcMain.handle('preview-fullscreen', (_event, enabled) => {
-    if (typeof enabled === 'boolean' && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.setFullScreen(enabled);
-    }
-  });
   ipcMain.handle('get-privilege-status', async () => ({
     success: true,
     data: {

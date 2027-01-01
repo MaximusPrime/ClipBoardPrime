@@ -76,6 +76,8 @@ const DEFAULT_SETTINGS = {
   noteContentClickOpensModal: 'true',
   clipboardDoubleClickPaste: 'true',
   noteDoubleClickOpensModal: 'false',
+  clipboardMiddleClickClose: 'true',
+  noteMiddleClickClose: 'true',
   interactionSettingsMigrated: 'false',
   showKeyboardHelp: 'true',
   retentionDays: '0',

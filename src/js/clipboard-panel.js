@@ -39,7 +39,6 @@ const ClipboardPanel = (() => {
   let previewTimer = null;
   let previewOwner = null;
   let previewPinned = false;
-  let previewExpanded = false;
   let previewCustomSize = null; // { width, height } when user resizes
   let previewResizeState = null;
   let previewResizeBound = false;
@@ -535,8 +534,7 @@ const ClipboardPanel = (() => {
    */
   function createItemElement(item) {
     const el = document.createElement('div');
-    const isLongText = item.content_type !== 'image' && item.content && (item.content.length > 120 || item.content.includes('\n'));
-    el.className = `clip-item ${item.is_pinned ? 'pinned' : ''} ${isLongText ? 'has-expand' : ''}`;
+    el.className = item.is_pinned ? 'clip-item pinned' : 'clip-item';
     el.dataset.id = item.id;
     el.dataset.type = item.content_type;
     el.setAttribute('tabindex', '0');
@@ -596,13 +594,6 @@ const ClipboardPanel = (() => {
       sensitiveBtnHTML = `<button class="clip-action-btn sensitive-btn" data-tooltip="${window.i18n ? window.i18n.t('tooltip.showContent') : 'İçeriği Göster'}" aria-label="${window.i18n ? window.i18n.t('tooltip.showContent') : 'Hassas içeriği göster veya gizle'}">${Utils.Icons.lock}</button>`;
     }
 
-    // Uzun metinler için genişletme butonu (chevron-down)
-    let expandBtnHTML = '';
-    if (isLongText) {
-      const chevronDownIcon = `<svg class="icon-svg expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
-      expandBtnHTML = `<button class="clip-action-btn expand-btn" data-tooltip="${window.i18n ? window.i18n.t('tooltip.expand') : 'Genişlet'}" aria-label="${window.i18n ? window.i18n.t('tooltip.expand') : 'Genişlet'}">${chevronDownIcon}</button>`;
-    }
-
     el.innerHTML = `
       <div class="clip-item-left">
         <div class="clip-item-icon">
@@ -611,12 +602,6 @@ const ClipboardPanel = (() => {
       </div>
       <div class="clip-item-body">
         ${contentHTML}
-        ${isLongText ? `
-          <button type="button" class="accordion-view-more" data-tooltip="${window.i18n ? window.i18n.t('tooltip.viewMore') : 'Devamını Gör'}" aria-label="${window.i18n ? window.i18n.t('tooltip.viewMore') : 'Devamını Gör'}">
-            <span>${window.i18n ? window.i18n.t('note.viewMore') : 'Devamını Gör'}</span>
-            <svg class="icon-svg" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-          </button>
-        ` : ''}
         <div class="clip-item-meta">
           <span class="type-badge">${typeLabel}</span>
           <span class="clip-date">${dateLabel}</span>
@@ -630,7 +615,6 @@ const ClipboardPanel = (() => {
         </button>
         ${renderQuickActionButtons(item, quickActions)}
       </div>
-      ${expandBtnHTML}
     `;
 
     bindItemEvents(el, item);
@@ -714,39 +698,13 @@ const ClipboardPanel = (() => {
       }
     });
 
-    // Kartı daraltan akıllı yardımcı fonksiyon (parlama efekti ve hassas kaydırma dahil)
-    function collapseCard() {
-      if (!el.classList.contains('accordion-open')) return;
-
-      el.classList.remove('accordion-open');
-      const icon = el.querySelector('.expand-icon');
-      if (icon) icon.style.transform = 'rotate(0deg)';
-      const expBtn = el.querySelector('.expand-btn');
-      if (expBtn) expBtn.setAttribute('data-tooltip', window.i18n ? window.i18n.t('tooltip.expand') : 'Genişlet');
-
-      // 1. requestAnimationFrame ile tarayıcının yeni boyut hesaplamasını yakala ve kusursuz kaydır
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        });
-      });
-
-      // 2. Kullanıcı gözünü karta odaklamak için hafif ve şık parlama efekti tetikle
-      el.classList.add('collapse-highlight');
-      el.addEventListener('animationend', () => {
-        el.classList.remove('collapse-highlight');
-      }, { once: true });
-    }
-
-    // Pano işleyişi (notlardan farklı — başlık yok):
-    // - Alt ortadaki ok: yalnızca akordiyon aç/kapa
     // - Tek tık (ayar): hızlı önizleme
     // - Çift tık (ayar): yapıştır — açıkken tek tık gecikmeli
     // - Görsel: tek tık görüntüleyici
     let singleClickTimer = null;
     el.addEventListener('click', (e) => {
-      if (e.target.closest('.clip-action-btn') ||
-          e.target.closest('.accordion-view-more')) return;
+      if (e.target.closest('.clip-action-btn')) return;
+      clearTimeout(singleClickTimer);
 
       el.focus({ preventScroll: true });
 
@@ -766,12 +724,11 @@ const ClipboardPanel = (() => {
       if (sel && !sel.isCollapsed && sel.toString().trim()) return;
 
       const dblPaste = s.clipboardDoubleClickPaste !== 'false';
-      clearTimeout(singleClickTimer);
       if (dblPaste) {
         // Çift tık yapıştırmayla çakışmasın diye kısa gecikme
         singleClickTimer = setTimeout(() => {
           singleClickTimer = null;
-          openPinnedQuickPreview(item, el);
+          if (el.isConnected && document.activeElement === el) openPinnedQuickPreview(item, el);
         }, 220);
       } else {
         openPinnedQuickPreview(item, el);
@@ -780,7 +737,7 @@ const ClipboardPanel = (() => {
 
     // Çift tıklama: Görseller hariç öğeyi doğrudan aktif pencereye yapıştırır
     el.addEventListener('dblclick', async (e) => {
-      if (e.target.closest('.clip-action-btn') || e.target.closest('.clip-item-preview')) return;
+      if (e.target.closest('.clip-action-btn')) return;
       if (item.content_type === 'image') return;
       clearTimeout(singleClickTimer);
       singleClickTimer = null;
@@ -788,44 +745,6 @@ const ClipboardPanel = (() => {
       await pasteToActiveWindow(item);
     });
 
-    // Genişlet/Daralt butonu olayını bağla
-    const expandBtn = el.querySelector('.expand-btn');
-    if (expandBtn) {
-      expandBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        
-        const isOpen = el.classList.contains('accordion-open');
-        if (isOpen) {
-          collapseCard();
-        } else {
-          // Diğerlerini kapat
-          document.querySelectorAll('.clip-item.accordion-open').forEach(itemEl => {
-            if (itemEl !== el) {
-              itemEl.classList.remove('accordion-open');
-              const itemIcon = itemEl.querySelector('.expand-icon');
-              if (itemIcon) itemIcon.style.transform = 'rotate(0deg)';
-              const itemExp = itemEl.querySelector('.expand-btn');
-              if (itemExp) itemExp.setAttribute('data-tooltip', window.i18n ? window.i18n.t('tooltip.expand') : 'Genişlet');
-            }
-          });
-          el.classList.add('accordion-open');
-          expandBtn.setAttribute('data-tooltip', window.i18n ? window.i18n.t('tooltip.collapse') : 'Daralt');
-          const icon = expandBtn.querySelector('.expand-icon');
-          if (icon) icon.style.transform = 'rotate(180deg)';
-        }
-      });
-    }
-
-    // Devamını Gör butonu -> Space ile aynı sabit hızlı önizlemeyi aç
-    const viewMoreBtn = el.querySelector('.accordion-view-more');
-    if (viewMoreBtn) {
-      viewMoreBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openPinnedQuickPreview(item, el);
-      });
-    }
-
-    // Göz butonu -> hızlı önizleme (Space ayarından bağımsız)
     const previewBtn = el.querySelector('.preview-btn');
     if (previewBtn) {
       previewBtn.addEventListener('click', (e) => {
@@ -1231,6 +1150,12 @@ const ClipboardPanel = (() => {
     }
   }
 
+  function dismissQuickPreview() {
+    const owner = previewOwner;
+    hideQuickPreview();
+    owner?.focus({ preventScroll: true });
+  }
+
   function ensureQuickPreview() {
     if (previewElement) return previewElement;
     previewElement = document.createElement('aside');
@@ -1250,32 +1175,19 @@ const ClipboardPanel = (() => {
       }, 220);
     });
     previewElement.addEventListener('keydown', (event) => {
-      if (event.key === 'f' || event.key === 'F') {
-        if (event.target?.closest?.('input, textarea, [contenteditable="true"]')) return;
-        event.preventDefault();
-        event.stopPropagation();
-        togglePreviewExpanded();
-        return;
-      }
       if (event.key !== 'Escape' && event.key !== ' ') return;
       event.preventDefault();
       event.stopPropagation();
-      const owner = previewOwner;
-      hideQuickPreview();
-      owner?.focus();
+      if (event.repeat) return;
+      dismissQuickPreview();
     });
     // Uygulama içinde önizleme dışına (boş alan, başka kart, toolbar…) tıklayınca kapat
     // capture: alt öğeler stopPropagation etse bile yakalanır
     document.addEventListener('pointerdown', (event) => {
       if (!previewElement?.classList.contains('visible')) return;
       if (previewResizeState) return;
-      if (previewElement.contains(event.target)) return;
-      const owner = previewOwner;
-      hideQuickPreview();
-      // Odak önizlemeden sonra makul bir yere dönsün
-      if (owner?.isConnected && typeof owner.focus === 'function') {
-        try { owner.focus({ preventScroll: true }); } catch { /* ignore */ }
-      }
+      if (previewElement.contains(event.target) || event.target.closest('#usage-guide')) return;
+      dismissQuickPreview();
     }, true);
     if (!previewResizeBound) {
       previewResizeBound = true;
@@ -1310,9 +1222,6 @@ const ClipboardPanel = (() => {
     const typeLabel = Utils.getContentTypeLabel(item.content_type);
     let content = '';
     let details = '';
-    const expandLabel = window.i18n
-      ? window.i18n.t(previewExpanded ? 'preview.restore' : 'preview.expand')
-      : (previewExpanded ? 'Varsayılan boyuta dön' : 'Büyüt');
     const closeLabel = window.i18n ? window.i18n.t('preview.close') : 'Kapat';
     const resizeLabel = window.i18n ? window.i18n.t('preview.resizeHandle') : 'Boyutu ayarla';
 
@@ -1355,7 +1264,6 @@ const ClipboardPanel = (() => {
           <kbd title="Space">Space</kbd>
           ${item.content_type !== 'image' && !item.is_sensitive ? `<button class="clip-action-btn" data-preview-edit type="button" aria-label="${window.i18n.t('tooltip.edit')}" data-tooltip="${window.i18n.t('tooltip.edit')}">${Utils.Icons.edit}</button>` : ''}
           ${item.content_type === 'image' ? '' : `<button class="clip-action-btn" data-preview-copy type="button" aria-label="${window.i18n ? window.i18n.t('tooltip.copy') : 'Kopyala'}">${Utils.Icons.copy}</button>`}
-          <button class="clip-action-btn" data-preview-expand type="button" aria-label="${expandLabel}" data-tooltip="${expandLabel}" title="${expandLabel}">${previewExpanded ? Utils.Icons.restore : Utils.Icons.maximize}</button>
           <button class="clip-action-btn clipboard-quick-preview-close" data-preview-close type="button" aria-label="${closeLabel}" data-tooltip="${closeLabel}" title="${closeLabel}">${Utils.Icons.close}</button>
         </span>
       </div>
@@ -1375,24 +1283,18 @@ const ClipboardPanel = (() => {
       await copyItem(item, false);
       preview.querySelector('.clipboard-quick-preview-body')?.focus();
     });
-    preview.querySelector('[data-preview-expand]')?.addEventListener('click', (event) => {
-      event.stopPropagation();
-      togglePreviewExpanded();
-    });
     preview.querySelector('[data-preview-close]')?.addEventListener('click', (event) => {
       event.stopPropagation();
-      const owner = previewOwner;
-      hideQuickPreview();
-      owner?.focus();
+      dismissQuickPreview();
     });
     preview.querySelector('[data-preview-resize]')?.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
       startPreviewResize(event);
     });
 
     previewOwner = owner;
-    preview.classList.toggle('is-expanded', previewExpanded);
     preview.classList.toggle('is-custom-size', Boolean(previewCustomSize));
     preview.classList.add('visible');
     // visible olduktan sonra ölç — alt kenar pencere dışına taşmasın
@@ -1402,30 +1304,8 @@ const ClipboardPanel = (() => {
     });
   }
 
-  function togglePreviewExpanded() {
-    if (!previewElement?.classList.contains('visible')) return;
-    previewPinned = true;
-    previewExpanded = !previewExpanded;
-    window.api.setPreviewFullscreen(previewExpanded);
-    previewCustomSize = null;
-    previewElement.classList.toggle('is-expanded', previewExpanded);
-    previewElement.classList.remove('is-custom-size');
-    const expandBtn = previewElement.querySelector('[data-preview-expand]');
-    if (expandBtn) {
-      const expandLabel = window.i18n
-        ? window.i18n.t(previewExpanded ? 'preview.restore' : 'preview.expand')
-        : (previewExpanded ? 'Varsayılan boyuta dön' : 'Büyüt');
-      expandBtn.innerHTML = previewExpanded ? Utils.Icons.restore : Utils.Icons.maximize;
-      expandBtn.setAttribute('aria-label', expandLabel);
-      expandBtn.setAttribute('data-tooltip', expandLabel);
-      expandBtn.setAttribute('title', expandLabel);
-    }
-    positionQuickPreview(previewElement, previewOwner);
-    previewElement.querySelector('.clipboard-quick-preview-body')?.focus({ preventScroll: true });
-  }
-
   function startPreviewResize(event) {
-    if (previewExpanded || !previewElement?.classList.contains('visible')) return;
+    if (!previewElement?.classList.contains('visible')) return;
     previewPinned = true;
     const rect = previewElement.getBoundingClientRect();
     previewResizeState = {
@@ -1457,8 +1337,6 @@ const ClipboardPanel = (() => {
       Math.max(PREVIEW_MIN_HEIGHT, previewResizeState.startHeight + (event.clientY - previewResizeState.startY))
     );
     previewCustomSize = { width: nextWidth, height: nextHeight };
-    previewExpanded = false;
-    previewElement.classList.remove('is-expanded');
     previewElement.classList.add('is-custom-size');
     positionQuickPreview(previewElement, previewOwner);
   }
@@ -1501,7 +1379,7 @@ const ClipboardPanel = (() => {
   }
 
   function positionQuickPreview(preview, owner) {
-    const margin = previewExpanded ? 0 : 8;
+    const margin = 8;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const maxWidth = Math.max(PREVIEW_MIN_WIDTH, vw - margin * 2);
@@ -1534,7 +1412,6 @@ const ClipboardPanel = (() => {
   }
 
   function hideQuickPreview() {
-    if (previewExpanded) window.api.setPreviewFullscreen(false);
     clearTimeout(previewTimer);
     if (previewRelayoutRaf) {
       cancelAnimationFrame(previewRelayoutRaf);
@@ -1542,7 +1419,7 @@ const ClipboardPanel = (() => {
     }
     onPreviewResizeEnd();
     if (previewElement) {
-      previewElement.classList.remove('visible', 'is-expanded', 'is-custom-size');
+      previewElement.classList.remove('visible', 'is-custom-size');
       previewElement.style.width = '';
       previewElement.style.maxWidth = '';
       previewElement.style.height = '';
@@ -1553,7 +1430,6 @@ const ClipboardPanel = (() => {
     }
     previewOwner = null;
     previewPinned = false;
-    previewExpanded = false;
     previewCustomSize = null;
   }
 

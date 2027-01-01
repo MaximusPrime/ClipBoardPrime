@@ -64,6 +64,8 @@ const App = (() => {
     // 4. Genel UI olaylarını ve Panel Genişliğini Kur
     setupPanelSearch();
     setupTitleBarActions();
+    setupPreviewMouseActions();
+    UsageGuide.init();
     setupKeyboardShortcuts();
     setupConfirmDialog();
     setupGlobalTooltips();
@@ -151,6 +153,22 @@ const App = (() => {
     choices.forEach(button => button.addEventListener('click', () => change(button.dataset.profile)));
     wide.addEventListener('change', refresh);
     refresh();
+  }
+
+  function setupPreviewMouseActions() {
+    // Orta tuşla otomatik kaydırmayı başlatmadan önizlemenin kendi kapatma yolunu kullan.
+    document.addEventListener('mousedown', (event) => {
+      if (event.button !== 1) return;
+      const preview = event.target.closest(
+        '#note-detail-modal.active, #clip-detail-modal.active, .clipboard-quick-preview.visible, #image-viewer-modal.active'
+      );
+      if (!preview) return;
+      const key = preview.id === 'note-detail-modal' ? 'noteMiddleClickClose' : 'clipboardMiddleClickClose';
+      if (App.settings?.[key] === 'false') return;
+      event.preventDefault();
+      event.stopPropagation();
+      preview.querySelector('.modal-close, [data-preview-close], .image-viewer-close')?.click();
+    }, true);
   }
 
   function setupTitleBarActions() {
@@ -558,7 +576,7 @@ const App = (() => {
     ];
 
     const checkModals = () => {
-      let anyOpen = false;
+      let anyOpen = document.getElementById('usage-guide').open;
       modalSelectors.forEach(selector => {
         const el = document.querySelector(selector);
         if (el && el.classList.contains('active')) {
@@ -578,6 +596,7 @@ const App = (() => {
       checkModals();
     });
 
+    observer.observe(document.getElementById('usage-guide'), { attributes: true, attributeFilter: ['open'] });
     modalSelectors.forEach(selector => {
       const el = document.querySelector(selector);
       if (el) {

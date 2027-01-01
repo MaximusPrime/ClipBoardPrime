@@ -2,11 +2,11 @@
 const keys = [
   ['Show or hide Clipboard', 'Ctrl Shift V'], ['Show or hide Notes', 'Ctrl Shift N'],
   ['Search the current list', 'Ctrl F'], ['Paste a text clip', 'Enter'],
-  ['Pin the selected clip', 'P'], ['Save text as a note', 'N']
+  ['Search the User Guide', 'F1'], ['Pin the selected clip', 'P'], ['Save text as a note', 'N']
 ];
 ---
 <section id="shortcuts" class="shortcut-section site-wrap">
   <div><p class="eyebrow">Keyboard shortcuts</p><h2>Keep your hands<br/>on the keys.</h2>
-  <p>Use the default shortcuts below or change the two global shortcuts in Settings.</p></div>
+  <p>Press F1 to search keyboard and mouse actions. The User Guide shows your current shortcuts, including any changes you make in Settings.</p></div>
   <dl>{keys.map(([action, sequence]) => <div><dt>{action}</dt><dd>{sequence.split(' ').map(key => <kbd>{key}</kbd>)}</dd></div>)}</dl>
 </section>

@@ -56,18 +56,109 @@ module.exports = async function exerciseSelection(panel, github, general) {
     check(byId('confirm-dialog').classList.contains('active'), 'missing delete dialog');
   };
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const summary = first.querySelector(notes ? '.note-item-preview' : '.clip-item-preview');
+  check(summary?.textContent.includes('E2E') && getComputedStyle(summary).webkitLineClamp === '2', 'card summary');
+  const clickCard = detail => summary.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+  const height = first.offsetHeight;
+  const dialog = notes ? '#note-detail-modal.active' : '.clipboard-quick-preview.visible';
+  clickCard(1);
+  await pause(300);
+  check(document.querySelector(dialog) && first.offsetHeight === height, 'direct card preview');
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  check(!document.querySelector(dialog), 'Escape closes preview');
+  if (!notes) {
+    clickCard(1);
+    clickCard(2);
+    summary.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+    await pause(300);
+    check(!document.querySelector(dialog), 'double click cancels preview');
+  }
   first.querySelector('.eye-action-btn').click();
   await pause(220);
   const preview = document.querySelector(notes ? '.note-detail-dialog' : '.clipboard-quick-preview');
   check(Math.abs(preview.offsetHeight - innerHeight + 16) < 2 &&
     Math.abs(preview.offsetWidth - innerWidth + 16) < 2, 'short preview size ' +
     [preview.offsetWidth, preview.offsetHeight, innerWidth, innerHeight]);
-  const expand = preview.querySelector(notes ? '#note-detail-expand-btn' : '[data-preview-expand]');
-  expand.click();
-  await pause(300);
-  check(preview.offsetWidth === innerWidth && preview.offsetHeight === innerHeight, 'fullscreen size');
-  expand.click();
-  await pause(300);
+  check(!preview.querySelector('#note-detail-expand-btn, [data-preview-expand]'), 'preview maximize');
+  check(preview.querySelector('kbd')?.textContent === 'Space', 'Space hint');
+  const close = preview.querySelector(notes ? '#note-detail-close-btn' : '[data-preview-close]');
+  const rect = close.getBoundingClientRect();
+  const edge = document.elementFromPoint(rect.right + 6, rect.top + rect.height / 2);
+  check(edge === close, 'extended close target');
+  edge.click();
+  check(!document.querySelector(dialog), 'close from extended area');
+  first.focus();
+  first.querySelector('.eye-action-btn').click();
+  let readingArea = preview.querySelector(notes ? '.detail-dialog-body' : '.clipboard-quick-preview-body');
+  readingArea.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 20 }));
+  check(document.querySelector(dialog), 'wheel scroll keeps preview open');
+  const group = notes ? 'note' : 'clipboard';
+  const key = group + 'MiddleClickClose';
+  const otherKey = (notes ? 'clipboard' : 'note') + 'MiddleClickClose';
+  const toggle = byId('setting-' + group + '-middle-click-close');
+  check(toggle.checked, 'middle click enabled by default');
+  const toggleMiddleClick = async value => {
+    toggle.click();
+    for (let i = 0; i < 50 && window.App.settings[key] !== value; i++) await pause(20);
+    const saved = (await window.api.getSettings()).data;
+    check(saved[key] === value && saved[otherKey] === 'true', 'independent middle click settings');
+  };
+  await toggleMiddleClick('false');
+  const guide = byId('usage-guide');
+  const guideKey = 'setting-' + group + '-middle-click-close';
+  const guideLink = () => guide.querySelector('[data-setting="' + guideKey + '"]');
+  // Close the preview before following the help strip, then restore the same card.
+  close.click();
+  const allLink = get('panel').querySelector('.guide-all');
+  check(allLink.textContent.trim() === window.i18n.t('guide.title') && allLink.querySelector('.guide-icon'), 'localized guide link');
+  const linkRect = allLink.getBoundingClientRect();
+  check(linkRect.width > 30 && linkRect.right <= innerWidth && linkRect.top >= get('list').getBoundingClientRect().bottom - 1, 'visible guide link below list');
+  allLink.click();
+  check(guide.open && byId('guide-' + panel).tabIndex === 0, 'contextual guide');
+  check(guideLink().closest('.guide-off'), 'disabled action in guide');
+  guide.close();
+  first.focus();
+  first.querySelector('.eye-action-btn').click();
+  readingArea = preview.querySelector(notes ? '.detail-dialog-body' : '.clipboard-quick-preview-body');
+  const ignored = new MouseEvent('mousedown', { button: 1, bubbles: true, cancelable: true });
+  readingArea.dispatchEvent(ignored);
+  check(!ignored.defaultPrevented && document.querySelector(dialog), 'middle click disabled');
+  await toggleMiddleClick('true');
+  const middle = new MouseEvent('mousedown', { button: 1, bubbles: true, cancelable: true });
+  readingArea.dispatchEvent(middle);
+  check(middle.defaultPrevented && !document.querySelector(dialog) && document.activeElement === first, 'middle click closes preview');
+  first.querySelector('.eye-action-btn').click();
+  const space = (repeat = false) => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, repeat })
+  );
+  const mode = window.App.settings.spaceKeyAction;
+  window.App.settings.spaceKeyAction = 'preview';
+  space();
+  first.focus();
+  for (let i = 0; i < 3; i++) {
+    space();
+    const body = preview.querySelector(notes ? '.detail-dialog-body' : '.clipboard-quick-preview-body');
+    check(document.activeElement === body, 'immediate reading focus');
+    space(true);
+    if (i === 2) await pause(160);
+    check(document.activeElement === body && getComputedStyle(body).outlineStyle === 'none', 'stable reading focus');
+    space();
+    check(!preview.offsetWidth && document.activeElement === first, 'restore card focus');
+  }
+  space();
+  window.App.settings.spaceKeyAction = mode;
+  const fontSetting = byId('setting-app-font-size');
+  const oldSize = fontSetting.value;
+  const setSize = async value => {
+    fontSetting.value = value;
+    fontSetting.dispatchEvent(new Event('change', { bubbles: true }));
+    await pause(300);
+  };
+  await setSize('18px');
+  const content = preview.querySelector(notes ? '#note-detail-content' : '.clipboard-quick-preview-text');
+  const font = getComputedStyle(content).fontSize;
+  check(font === '18px' && getComputedStyle(summary).fontSize === font, 'preview font ' + font + ' / ' + getComputedStyle(summary).fontSize);
+  await setSize(oldSize);
   if (notes) {
     byId('note-detail-close-btn').click();
     const edit = new KeyboardEvent('keydown', { key: 'e', bubbles: true, cancelable: true });

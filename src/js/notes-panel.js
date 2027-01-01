@@ -43,7 +43,6 @@ const NotesPanel = (() => {
     detailDialog: document.getElementById('note-detail-dialog'),
     detailCloseBtn: document.getElementById('note-detail-close-btn'),
     detailCloseBottomBtn: document.getElementById('note-detail-close-bottom-btn'),
-    detailExpandBtn: document.getElementById('note-detail-expand-btn'),
     detailResizeHandle: document.getElementById('note-detail-resize'),
     detailTitle: document.getElementById('note-detail-title-text'),
     detailContent: document.getElementById('note-detail-content'),
@@ -63,7 +62,6 @@ const NotesPanel = (() => {
   let isDraggingGlobal = false;
   let editorBaseline = null;
   let editorExpanded = false;
-  let detailExpanded = false;
   let detailCustomSize = null; // { width, height }
   let detailResizeState = null;
   let detailResizeBound = false;
@@ -464,33 +462,20 @@ const NotesPanel = (() => {
     // ─── Detay Modalı Dinleyicileri ───
     elements.detailCloseBtn.addEventListener('click', () => closeDetailModal());
     elements.detailCloseBottomBtn.addEventListener('click', () => closeDetailModal());
-    elements.detailExpandBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggleDetailExpanded();
-    });
     // Overlay boşluğuna (modal dışına) tıklayınca kapat — yeni not editörüne uygulanmaz
     elements.detailModal?.addEventListener('click', (e) => {
       if (e.target !== elements.detailModal) return;
       if (detailResizeState) return;
       closeDetailModal();
     });
-    // Space ile aç/kapa — odak büyüt butonundayken de Space kapatır (pano önizlemesiyle aynı)
-    elements.detailModal?.addEventListener('keydown', (e) => {
-      if (e.key !== ' ' && e.key !== 'Escape') return;
-      if (e.target?.matches?.('input, textarea, select') || e.target?.isContentEditable) return;
-      if (e.key === 'Escape') {
-        // ESC global app.js'de de kapatır; burada sadece Space'i ele al
-        return;
-      }
+    elements.detailModal.addEventListener('keydown', (e) => {
+      if (e.key !== ' ' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();
       e.stopPropagation();
       if (!e.repeat) closeDetailModal();
     });
-    // İçerik alanına odaklanabilsin (Space butonları tetiklemesin)
-    if (elements.detailContent && !elements.detailContent.hasAttribute('tabindex')) {
-      elements.detailContent.setAttribute('tabindex', '0');
-    }
     elements.detailResizeHandle?.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
       startDetailResize(e);
@@ -816,7 +801,7 @@ const NotesPanel = (() => {
 
       // Arama vurgulaması
       const titleText = note.title || (window.i18n ? window.i18n.t('note.untitled') : 'Başlıksız Not');
-      const contentText = note.content || '';
+      const contentText = (note.content || '').trim();
       
       const highlightedTitle = searchQuery
         ? Utils.highlightText(titleText, searchQuery)
@@ -825,10 +810,6 @@ const NotesPanel = (() => {
       const highlightedContent = searchQuery
         ? Utils.highlightText(Utils.truncate(contentText, 150), searchQuery)
         : Utils.escapeHtml(Utils.truncate(contentText, 150));
-
-      const highlightedFullContent = searchQuery
-        ? Utils.highlightText(contentText, searchQuery)
-        : Utils.escapeHtml(contentText);
 
       const dateLabel = Utils.formatDate(note.updated_at || note.created_at);
 
@@ -857,25 +838,12 @@ const NotesPanel = (() => {
             <button class="note-action-btn delete-btn" data-tooltip="${window.i18n ? window.i18n.t('tooltip.delete') : 'Sil'}" aria-label="${window.i18n ? window.i18n.t('tooltip.delete') : 'Notu Sil'}">${Utils.Icons.trash}</button>
           </div>
         </div>
-        <div class="note-item-accordion">
-          <div class="note-item-accordion-content">${highlightedFullContent}</div>
-        </div>
-        <button type="button" class="accordion-view-more" data-tooltip="${window.i18n ? window.i18n.t('note.viewMore') : 'Devamını Gör'}" aria-label="${window.i18n ? window.i18n.t('note.viewMore') : 'Devamını Gör'}">
-          <span>${window.i18n ? window.i18n.t('note.viewMore') : 'Devamını Gör'}</span>
-          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-        </button>
-        <div class="accordion-footer-divider"></div>
+        ${highlightedContent ? `<div class="note-item-preview">${highlightedContent}</div>` : ''}
         <div class="note-item-footer">
           <div class="note-footer-meta">
             ${categoryTagHTML}
             ${badgeHTML}
           </div>
-          <button type="button" class="note-accordion-toggle note-accordion-open-btn" data-tooltip="${window.i18n ? window.i18n.t('tooltip.expand') : 'Genişlet'}" aria-label="${window.i18n ? window.i18n.t('tooltip.expand') : 'Notu genişlet'}">
-            <svg class="icon-svg discovery-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
-          </button>
-          <button type="button" class="accordion-close-btn" data-tooltip="${window.i18n ? window.i18n.t('note.closeAccordion') : 'Akordiyonu Kapat'}" aria-label="${window.i18n ? window.i18n.t('note.closeAccordion') : 'Akordiyonu Kapat'}">
-            <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"></polyline></svg>
-          </button>
           <span class="note-date">${dateLabel}</span>
         </div>
       `;
@@ -926,20 +894,6 @@ const NotesPanel = (() => {
       } catch (err) {
         console.error('handleNoteReorder hatası:', err);
       }
-    }
-  }
-
-  /**
-   * Not kartının draggable durumunu akordiyonun açık olup olmamasına göre günceller.
-   * Akordiyon açıkken (not genişletilmişken) metin seçilebilmesi için draggable 'false' yapılır.
-   */
-  function updateNoteDraggableState(el) {
-    const isAccordionOpen = el.classList.contains('accordion-open');
-    if (isAccordionOpen) {
-      el.setAttribute('draggable', 'false');
-    } else {
-      const isDraggable = !searchQuery ? 'true' : 'false';
-      el.setAttribute('draggable', isDraggable);
     }
   }
 
@@ -1017,99 +971,15 @@ const NotesPanel = (() => {
       }
     });
 
-    // Akordiyon kapatma ok butonu
-    const closeBtn = el.querySelector('.accordion-close-btn');
-    if (closeBtn) {
-      closeBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        el.classList.remove('accordion-open');
-        updateNoteDraggableState(el);
-      });
-    }
-
-    const openBtn = el.querySelector('.note-accordion-open-btn');
-    openBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      document.querySelectorAll('.note-item.accordion-open').forEach((item) => {
-        item.classList.remove('accordion-open');
-        updateNoteDraggableState(item);
-      });
-      el.classList.add('accordion-open');
-      updateNoteDraggableState(el);
-    });
-
-    // Alt şeride tıklayınca akordiyonu kapat
-    const footerEl = el.querySelector('.note-item-footer');
-    if (footerEl) {
-      footerEl.addEventListener('click', (e) => {
-        if (el.classList.contains('accordion-open')) {
-          e.stopPropagation();
-          el.classList.remove('accordion-open');
-          updateNoteDraggableState(el);
-        }
-      });
-    }
-
-    // Devamını Gör butonu → modal aç
-    const viewMoreBtn = el.querySelector('.accordion-view-more');
-    if (viewMoreBtn) {
-      viewMoreBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openDetailModal(note);
-      });
-    }
-
-    // Nota tıklayınca:
-    // - Kapalıysa → akordiyon aç
-    // - Açık + başlık → akordiyon kapat
-    // - Açık + içerik (+ayar) → detay modalı
     el.addEventListener('click', (e) => {
-      if (isDraggingGlobal) return;
-      // Aksiyon ve kontrol butonları her zaman hariç
-      if (e.target.closest('.note-action-btn') ||
-          e.target.closest('.note-accordion-toggle') ||
-          e.target.closest('.accordion-close-btn') ||
-          e.target.closest('.accordion-view-more')) return;
-
-      const isOpen = el.classList.contains('accordion-open');
-      const isHeaderClick = e.target.closest('.note-item-header');
-      const isContentClick = e.target.closest('.note-item-accordion');
-      const s = window.App?.settings || {};
-      const openModalOnContentClick = s.noteContentClickOpensModal != null && s.noteContentClickOpensModal !== ''
-        ? s.noteContentClickOpensModal !== 'false'
-        : s.expandedClickOpensModal !== 'false';
-
-      if (isOpen && isHeaderClick) {
-        // Başlığa tık → her zaman daralt (modal değil)
-        el.classList.remove('accordion-open');
-        updateNoteDraggableState(el);
-        return;
-      }
-
-      if (isOpen && openModalOnContentClick && isContentClick) {
-        // İçerikte metin seçiliyse modal açma — kullanıcı kopyalamak istiyor olabilir
-        const sel = window.getSelection();
-        if (sel && !sel.isCollapsed && sel.toString().trim()) return;
-        openDetailModal(note);
-        return;
-      }
-
-      // Ayar kapalıyken içerik tıklaması seçim için yoksayılır
-      if (isContentClick) return;
-
-      if (!isOpen) {
-        // Akordiyon kapalıysa → aç
-        document.querySelectorAll('.note-item.accordion-open').forEach(item => {
-          item.classList.remove('accordion-open');
-          updateNoteDraggableState(item);
-        });
-        el.classList.add('accordion-open');
-        updateNoteDraggableState(el);
-      }
+      if (isDraggingGlobal || e.target.closest('.note-action-btn') || e.detail > 1) return;
+      el.focus({ preventScroll: true });
+      const settings = window.App?.settings || {};
+      const singleClick = settings.noteContentClickOpensModal || settings.expandedClickOpensModal;
+      if (singleClick !== 'false') openDetailModal(note);
     });
 
-    // Arama veya filtre aktifse sürüklemeyi engelle (Sadece sekmelerde izin ver)
-    updateNoteDraggableState(el);
+    el.draggable = !searchQuery;
     
     el.addEventListener('dragstart', (e) => {
       isDraggingGlobal = true;
@@ -1152,11 +1022,10 @@ const NotesPanel = (() => {
       await handleNoteReorder(draggedNoteId, note.id);
     });
 
-    // Başlığa çift tık → detay modalı (ayar: varsayılan kapalı; tek tık açma ile çakışmasın)
+    // Tek tıklama kapalıyken başlığa çift tıklayarak da açılabilir.
     el.addEventListener('dblclick', (e) => {
       if (window.App?.settings?.noteDoubleClickOpensModal !== 'true') return;
-      if (e.target.closest('.note-action-btn') || e.target.closest('.note-item-accordion')) return;
-      // Yalnızca başlık / kart gövdesi dışı akordiyon içeriği hariç
+      if (!e.target.closest('.note-item-title') || elements.detailModal.classList.contains('active')) return;
       openDetailModal(note);
     });
 
@@ -1256,6 +1125,7 @@ const NotesPanel = (() => {
   // ═══════════════════════════════════════════════════════════════
 
   function openDetailModal(note) {
+    if (elements.detailModal.classList.contains('active')) return;
     elements.detailTitle.textContent = note.title || (window.i18n ? window.i18n.t('note.untitled') : 'Başlıksız Not');
     elements.detailContent.textContent = note.content || '';
     
@@ -1294,11 +1164,9 @@ const NotesPanel = (() => {
     resetDetailDialogSize();
     elements.detailModal.classList.add('active');
     applyDetailDialogSize();
-    Utils.initFocusTrap(elements.detailModal);
-    // Büyüt butonuna değil içerik alanına odaklan — Space ile kapatma çalışsın
-    setTimeout(() => {
-      elements.detailContent?.focus({ preventScroll: true });
-    }, 120);
+    const body = elements.detailModal.querySelector('.detail-dialog-body');
+    body.scrollTop = 0;
+    Utils.initFocusTrap(elements.detailModal, body);
   }
 
   function closeDetailModal() {
@@ -1306,13 +1174,6 @@ const NotesPanel = (() => {
     resetDetailDialogSize();
     elements.detailModal.classList.remove('active');
     Utils.destroyFocusTrap(elements.detailModal);
-  }
-
-  function getDetailExpandLabel() {
-    if (window.i18n) {
-      return window.i18n.t(detailExpanded ? 'preview.restore' : 'preview.expand');
-    }
-    return detailExpanded ? 'Varsayılan boyuta dön' : 'Büyüt';
   }
 
   function updateEditorExpandButton() {
@@ -1341,28 +1202,7 @@ const NotesPanel = (() => {
     updateEditorExpandButton();
   }
 
-  function updateDetailExpandButton() {
-    const btn = elements.detailExpandBtn;
-    if (!btn) return;
-    const label = getDetailExpandLabel();
-    btn.innerHTML = detailExpanded ? Utils.Icons.restore : Utils.Icons.maximize;
-    btn.setAttribute('aria-label', label);
-    btn.setAttribute('data-tooltip', label);
-    btn.setAttribute('title', label);
-  }
-
-  function toggleDetailExpanded() {
-    detailExpanded = !detailExpanded;
-    window.api.setPreviewFullscreen(detailExpanded);
-    detailCustomSize = null;
-    elements.detailDialog?.classList.toggle('is-expanded', detailExpanded);
-    elements.detailDialog?.classList.remove('is-custom-size');
-    updateDetailExpandButton();
-    applyDetailDialogSize();
-  }
-
   function startDetailResize(event) {
-    if (detailExpanded) return;
     const dialog = elements.detailDialog;
     if (!dialog || !elements.detailModal?.classList.contains('active')) return;
     const rect = dialog.getBoundingClientRect();
@@ -1394,10 +1234,7 @@ const NotesPanel = (() => {
       Math.max(DETAIL_MIN_HEIGHT, detailResizeState.startHeight + (event.clientY - detailResizeState.startY))
     );
     detailCustomSize = { width: nextWidth, height: nextHeight };
-    detailExpanded = false;
-    elements.detailDialog.classList.remove('is-expanded');
     elements.detailDialog.classList.add('is-custom-size');
-    updateDetailExpandButton();
     applyDetailDialogSize();
   }
 
@@ -1411,7 +1248,7 @@ const NotesPanel = (() => {
     const dialog = elements.detailDialog;
     if (!dialog) return;
 
-    const margin = detailExpanded ? 0 : 8;
+    const margin = 8;
     const maxWidth = Math.max(DETAIL_MIN_WIDTH, window.innerWidth - margin * 2);
     const maxHeight = Math.max(DETAIL_MIN_HEIGHT, window.innerHeight - margin * 2);
 
@@ -1430,18 +1267,15 @@ const NotesPanel = (() => {
   }
 
   function resetDetailDialogSize() {
-    if (detailExpanded) window.api.setPreviewFullscreen(false);
-    detailExpanded = false;
     detailCustomSize = null;
     const dialog = elements.detailDialog;
     if (dialog) {
-      dialog.classList.remove('is-expanded', 'is-custom-size');
+      dialog.classList.remove('is-custom-size');
       dialog.style.width = '';
       dialog.style.maxWidth = '';
       dialog.style.height = '';
       dialog.style.maxHeight = '';
     }
-    updateDetailExpandButton();
   }
 
   function updateCustomCategorySelectUI(val) {

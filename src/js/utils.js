@@ -278,10 +278,8 @@ const Utils = (() => {
     return Number(num).toLocaleString(locale);
   }
 
-  let lastActiveElement = null;
-
-  function initFocusTrap(modal) {
-    lastActiveElement = document.activeElement;
+  function initFocusTrap(modal, initialFocus = null) {
+    modal._returnFocus = document.activeElement;
     
     const allFocusable = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
     const focusableElements = Array.from(allFocusable).filter(el => {
@@ -299,12 +297,15 @@ const Utils = (() => {
     const firstElement = focusableElements[0];
     const lastElement = focusableElements[focusableElements.length - 1];
     
-    // İlk elemana odaklan
-    setTimeout(() => {
-      if (modal.isConnected && !modal.contains(document.activeElement) && firstElement.getClientRects().length) {
-        firstElement.focus();
-      }
-    }, 100);
+    if (initialFocus) {
+      initialFocus.focus({ preventScroll: true });
+    } else {
+      modal._focusTimer = setTimeout(() => {
+        if (modal.isConnected && !modal.contains(document.activeElement) && firstElement.getClientRects().length) {
+          firstElement.focus();
+        }
+      }, 100);
+    }
 
     const trapHandler = (e) => {
       if (e.key !== 'Tab') return;
@@ -327,13 +328,14 @@ const Utils = (() => {
   }
 
   function destroyFocusTrap(modal) {
+    clearTimeout(modal._focusTimer);
     if (modal._trapHandler) {
       modal.removeEventListener('keydown', modal._trapHandler);
       delete modal._trapHandler;
     }
-    if (lastActiveElement && typeof lastActiveElement.focus === 'function') {
-      setTimeout(() => lastActiveElement.focus(), 50);
-    }
+    const previous = modal._returnFocus;
+    delete modal._returnFocus;
+    if (previous?.isConnected) previous.focus({ preventScroll: true });
   }
 
   /**

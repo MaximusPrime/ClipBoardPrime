@@ -255,7 +255,7 @@ function createPanelSelection(panel, reload, fetchIds) {
   }
 
   document.addEventListener('keydown', event => {
-    if (!active || !list.getClientRects().length || document.querySelector('.modal-overlay.active')) return;
+    if (!active || !list.getClientRects().length || document.querySelector('.modal-overlay.active, #usage-guide[open]')) return;
     const row = event.target.closest(selector);
     if (event.key === 'Escape') setActive(false);
     else if (event.target.matches('input:not([type=checkbox]), textarea, select, [contenteditable]')) return;
