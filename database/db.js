@@ -162,11 +162,8 @@ function initialize(userDataPath, customLocation, options = {}) {
       "SELECT 1 FROM settings WHERE key = 'onboardingCompleted'"
     ).get();
 
-    // Migrasyon: Notes sort_order
-    migrateNoteSortOrder();
-
-    // Migrasyon: Notes is_favorite
     migrateNoteIsFavorite();
+    db.transaction(migrateNoteSortOrder)();
     migrateClipboardContentHash();
     initializeClipboardFts();
 
@@ -264,6 +261,13 @@ function migrateNoteSortOrder() {
     const hasSortOrder = columns.some(c => c.name === 'sort_order');
     if (!hasSortOrder) {
       db.exec('ALTER TABLE notes ADD COLUMN sort_order INTEGER DEFAULT 0');
+    }
+    // Preserve the previous visible order once, then let each list evolve independently.
+    for (const flag of ['pinned', 'favorite']) {
+      const column = flag + '_sort_order';
+      if (columns.some(c => c.name === column)) continue;
+      db.exec(`ALTER TABLE notes ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`);
+      db.exec(`UPDATE notes SET ${column} = sort_order WHERE is_${flag} = 1 AND sort_order <> 0`);
     }
   } catch (err) {
     console.error('Notes sort_order migration hatası:', err);
@@ -545,11 +549,6 @@ function getClipboardHistory(params = {}) {
   if (recentDays > 0) {
     whereClauses.push("ch.created_at >= datetime('now', 'localtime', ?)");
     queryParams.push(`-${recentDays} days`);
-  }
-
-  if (params.sourceApp && String(params.sourceApp).trim()) {
-    whereClauses.push('ch.source_app LIKE ?');
-    queryParams.push(`%${String(params.sourceApp).trim().slice(0, 200)}%`);
   }
 
   if (params.length === 'short') {
@@ -1002,9 +1001,10 @@ function updateNote(note) {
     UPDATE notes SET
       title = ?,
       content = ?,
+      sort_order = CASE WHEN category_id IS ? THEN sort_order ELSE 0 END,
       category_id = ?,
       color = ?,
-      is_pinned = ?,
+      is_pinned = COALESCE(?, is_pinned),
       updated_at = datetime('now','localtime')
     WHERE id = ?
   `);
@@ -1012,8 +1012,9 @@ function updateNote(note) {
     note.title || 'Başlıksız Not',
     note.content || '',
     categoryId,
+    categoryId,
     note.color || '#3b82f6',
-    note.is_pinned || 0,
+    note.is_pinned == null ? null : Number(Boolean(note.is_pinned)),
     note.id
   );
   return getNoteById(note.id);
@@ -1069,8 +1070,9 @@ function getNotes(params = {}, withTotal = false) {
   const hasCategory = params.category_id !== undefined && params.category_id !== null;
   const hasPinned = params.pinned !== undefined && params.pinned !== null;
   const hasFavorite = params.favorite !== undefined && params.favorite !== null;
-  const isAllView = !hasCategory && !hasPinned && !hasFavorite;
-  const orderClause = isAllView ? 'ORDER BY n.all_sort_order, n.updated_at DESC, n.id DESC' : 'ORDER BY n.sort_order, n.updated_at DESC, n.id DESC';
+  const view = hasCategory ? params.category_id : hasPinned ? 'pinned' : hasFavorite ? 'favorites' : 'all';
+  const orderColumn = noteOrderColumn(view);
+  const orderClause = 'ORDER BY n.' + orderColumn + ', n.updated_at DESC, n.id DESC';
 
   const stmt = db.prepare(`
     SELECT n.*, c.name as category_name, c.icon as category_icon, c.color as category_color
@@ -1083,7 +1085,7 @@ function getNotes(params = {}, withTotal = false) {
   const notes = stmt.all(...queryParams);
   if (!withTotal) return notes;
   const overall = whereSQL ? db.prepare('SELECT COUNT(*) FROM notes').pluck().get() : notes.length;
-  return { notes, overall };
+  return { notes, overall, manual: notes.some(note => Boolean(note[orderColumn])) };
 }
 
 /**
@@ -1180,7 +1182,10 @@ function undoBatch(token) {
   const category = db.prepare('SELECT 1 FROM categories WHERE id = ?');
   db.transaction(() => {
     for (const row of rows) {
-      if (table === 'notes' && row.category_id && !category.get(row.category_id)) row.category_id = null;
+      if (table === 'notes' && !category.get(row.category_id)) {
+        row.category_id = getDefaultCategoryId();
+        row.sort_order = 0;
+      }
       insert.run(...columns.map(key => row[key]));
     }
   })();
@@ -1198,17 +1203,42 @@ function deleteNotesBatch(ids) {
   })();
 }
 
-/**
- * Tümü ve kategori sıralarını birbirinden bağımsız tutar.
- * @param {Array} orderedIds - Sıralı not ID'leri [{id, sort_order}]
- */
-function reorderNotes(orderedIds, allView = false) {
-  const stmt = db.prepare(allView
-    ? 'UPDATE notes SET all_sort_order = ? WHERE id = ?'
-    : 'UPDATE notes SET sort_order = ? WHERE id = ?');
+// SQL identifiers are selected here, never interpolated from renderer input.
+function noteOrderColumn(view) {
+  if (view === 'all' || view === true) return 'all_sort_order';
+  if (view === 'pinned') return 'pinned_sort_order';
+  if (view === 'favorites') return 'favorite_sort_order';
+  if (view === false || (Number.isSafeInteger(view) && view > 0)) return 'sort_order';
+  throw new Error('Invalid note view');
+}
+
+function resetNoteOrder(view) {
+  const column = noteOrderColumn(view);
+  if (view === false) throw new Error('Missing category');
+  const scoped = column === 'sort_order';
+  const changes = scoped
+    ? db.prepare('UPDATE notes SET sort_order = 0 WHERE category_id = ? AND sort_order <> 0').run(view).changes
+    : db.prepare(`UPDATE notes SET ${column} = 0 WHERE ${column} <> 0`).run().changes;
+  // Undo should not bring back a manual order that the user just cleared.
+  for (const batch of pendingDeletes.values()) {
+    if (batch.table !== 'notes') continue;
+    for (const row of batch.rows) {
+      if (!scoped || row.category_id === view) row[column] = 0;
+    }
+  }
+  return changes;
+}
+
+function reorderNotes(orderedIds, view = false) {
+  const column = noteOrderColumn(view);
+  const scope = view === 'pinned' ? ' AND is_pinned = 1'
+    : view === 'favorites' ? ' AND is_favorite = 1'
+    : Number.isSafeInteger(view) ? ' AND category_id = ?' : '';
+  const stmt = db.prepare(`UPDATE notes SET ${column} = ? WHERE id = ?${scope}`);
+  const args = Number.isSafeInteger(view) ? [view] : [];
   const updateMany = db.transaction(() => {
     for (const item of orderedIds) {
-      stmt.run(item.sort_order, item.id);
+      if (!stmt.run(item.sort_order, item.id, ...args).changes) throw new Error('Selection changed');
     }
   });
   updateMany();
@@ -1331,7 +1361,7 @@ function deleteCategory(id) {
     if (!fallbackId) {
       throw new Error('Yedek kategori bulunamadı.');
     }
-    db.prepare('UPDATE notes SET category_id = ? WHERE category_id = ?').run(fallbackId, catId);
+    db.prepare('UPDATE notes SET category_id = ?, sort_order = 0 WHERE category_id = ?').run(fallbackId, catId);
     return db.prepare('DELETE FROM categories WHERE id = ?').run(catId).changes > 0;
   });
   return transaction(id);
@@ -1481,6 +1511,10 @@ function decryptSensitiveItem(item) {
  * Tüm veriyi JSON objesi olarak dışa aktarır.
  */
 function exportAll() {
+  return db.transaction(readBackupSnapshot)();
+}
+
+function readBackupSnapshot() {
   const clipboard_history = db.prepare('SELECT * FROM clipboard_history').all().map(decryptSensitiveItem);
   const notes = db.prepare('SELECT * FROM notes').all();
   const categories = db.prepare('SELECT * FROM categories').all();
@@ -1488,13 +1522,11 @@ function exportAll() {
 
   // Görselleri base64 olarak dahil et
   for (const item of clipboard_history) {
-    if (item.image_path && fs.existsSync(item.image_path)) {
-      try {
-        const imageBuffer = fs.readFileSync(item.image_path);
-        item.image_data = imageBuffer.toString('base64');
-      } catch (err) {
-        console.error('Görsel base64 dönüşüm hatası:', err);
-      }
+    if (item.content_type === 'image') {
+      if (!item.image_path) throw new Error('Missing image path');
+      const bytes = fs.readFileSync(item.image_path);
+      if (!bytes.length) throw new Error('Empty image data');
+      item.image_data = bytes.toString('base64');
     }
   }
 
@@ -1655,6 +1687,7 @@ function importAll(data) {
     settings: 0,
   };
 
+  const createdImages = [];
   const importTransaction = db.transaction(() => {
     // 1. Mevcut kategorileri çekerek ad -> yeni_id haritası oluşturalım
     const existingCats = db.prepare('SELECT id, name FROM categories').all();
@@ -1699,32 +1732,24 @@ function importAll(data) {
         INSERT INTO clipboard_history (content, content_type, preview, image_path, is_pinned, is_favorite, is_sensitive, source_app, created_at, char_count, content_hash)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
+      const findImages = db.prepare("SELECT image_path FROM clipboard_history WHERE content_type = 'image' AND content = ?");
       for (const item of data.data.clipboard_history) {
-        // Mükerrer kontrolü
-        const existing = checkExistingClipboardItem(item.content, item.content_type || 'text', item.is_sensitive);
-        if (existing) continue;
-
         let imagePath = null;
-
-        // Base64 görsel verisi varsa dosyaya yaz
         if (item.content_type === 'image') {
-          if (item.image_data) {
-            try {
-              const imagesDir = path.join(path.dirname(dbPath), 'images');
-              if (!fs.existsSync(imagesDir)) {
-                fs.mkdirSync(imagesDir, { recursive: true });
-              }
-              const filename = `imported_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.png`;
-              const imageFilePath = path.join(imagesDir, filename);
-              const imageBuffer = Buffer.from(item.image_data, 'base64');
-              fs.writeFileSync(imageFilePath, imageBuffer);
-              imagePath = imageFilePath;
-            } catch (imgErr) {
-              console.error('Görsel import hatası:', imgErr);
-            }
-          }
-        } else {
-          imagePath = item.image_path || null;
+          // The display label only describes file size. Compare actual bytes.
+          if (typeof item.image_data !== 'string') throw new Error('Missing image data');
+          const bytes = Buffer.from(item.image_data, 'base64');
+          if (!bytes.length) throw new Error('Empty image data');
+          const duplicate = findImages.all(item.content).some(({ image_path: file }) =>
+            file && fs.existsSync(file) && fs.statSync(file).size === bytes.length && fs.readFileSync(file).equals(bytes));
+          if (duplicate) continue;
+          const imagesDir = path.join(path.dirname(dbPath), 'images');
+          fs.mkdirSync(imagesDir, { recursive: true });
+          imagePath = path.join(imagesDir, 'imported_' + randomUUID() + '.png');
+          createdImages.push(imagePath);
+          fs.writeFileSync(imagePath, bytes, { flag: 'wx' });
+        } else if (checkExistingClipboardItem(item.content, item.content_type || 'text', item.is_sensitive)) {
+          continue;
         }
 
         // Encrypt the sensitive content on import
@@ -1760,21 +1785,28 @@ function importAll(data) {
       const noteStmt = db.prepare(`
         INSERT INTO notes (
           title, content, category_id, color, is_pinned, is_favorite,
-          sort_order, all_sort_order, created_at, updated_at
+          sort_order, all_sort_order, pinned_sort_order, favorite_sort_order, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       const fallbackCategory = getDefaultCategoryId();
-      const checkNote = db.prepare('SELECT id FROM notes WHERE title = ? AND content = ? AND created_at = ?');
-
+      // Match each existing note at most once, including identical copies.
+      const noteKey = n => JSON.stringify([n.category_id, n.title, n.content, n.created_at]);
+      const remaining = new Map();
+      for (const row of db.prepare('SELECT category_id, title, content, created_at FROM notes').iterate()) {
+        const key = noteKey(row);
+        remaining.set(key, (remaining.get(key) || 0) + 1);
+      }
       for (const note of data.data.notes) {
-        // Mükerrer kontrolü
-        const existing = checkNote.get(note.title, note.content, note.created_at || '');
-        if (existing) continue;
-
         const newCategoryId = note.category_id && categoryIdMap[note.category_id]
           ? categoryIdMap[note.category_id]
           : fallbackCategory;
+        const key = noteKey({ ...note, category_id: newCategoryId });
+        const count = remaining.get(key);
+        if (count) {
+          remaining.set(key, count - 1);
+          continue;
+        }
 
         noteStmt.run(
           note.title,
@@ -1785,6 +1817,8 @@ function importAll(data) {
           note.is_favorite || 0,
           Number.isInteger(note.sort_order) ? note.sort_order : 0,
           Number.isSafeInteger(note.all_sort_order) ? note.all_sort_order : 0,
+          Number.isSafeInteger(note.pinned_sort_order) ? note.pinned_sort_order : (note.is_pinned && Number.isSafeInteger(note.sort_order) ? note.sort_order : 0),
+          Number.isSafeInteger(note.favorite_sort_order) ? note.favorite_sort_order : (note.is_favorite && Number.isSafeInteger(note.sort_order) ? note.sort_order : 0),
           note.created_at || new Date().toISOString(),
           note.updated_at || new Date().toISOString()
         );
@@ -1805,10 +1839,14 @@ function importAll(data) {
     }
   });
 
-  importTransaction();
-
-  // İçe aktarma sonrasında yetim görselleri diskten temizle
-  cleanupOrphanImages();
+  try {
+    importTransaction();
+  } catch (error) {
+    for (const file of createdImages) {
+      try { fs.rmSync(file, { force: true }); } catch (err) { console.error('Image rollback failed', err); }
+    }
+    throw error;
+  }
 
   return results;
 }
@@ -2115,6 +2153,7 @@ module.exports = {
   deleteWithUndo,
   undoBatch,
   reorderNotes,
+  resetNoteOrder,
   toggleFavoriteNote,
   togglePinNote,
   updateNoteDate,
@@ -2163,25 +2202,30 @@ function cleanupOrphanImages() {
       dbImages.map(img => path.normalize(img.image_path).toLowerCase())
     );
 
+    for (const batch of pendingDeletes.values()) {
+      if (batch.table !== 'clipboard_history') continue;
+      for (const row of batch.rows) {
+        if (row.image_path) dbPathsSet.add(path.normalize(row.image_path).toLowerCase());
+      }
+    }
+
     // 2. Klasördeki tüm dosyaları oku ve listede yoksa sil
     const files = fs.readdirSync(imagesDir);
-    let deletedCount = 0;
     
     for (const file of files) {
+      if (!/^(?:clip|imported)_[\w-]+\.png$/i.test(file)) continue;
       const filePath = path.join(imagesDir, file);
       const normalizedFilePath = path.normalize(filePath).toLowerCase();
       
       if (!dbPathsSet.has(normalizedFilePath)) {
         try {
           fs.unlinkSync(filePath);
-          deletedCount++;
         } catch (err) {
           console.error(`Yetim görsel silinemedi (${file}):`, err);
         }
       }
     }
     
-    // Temizleme tamamlandı (debug log kaldırıldı — prod'da gereksiz)
   } catch (err) {
     console.error('Yetim görsel temizleme hatası:', err);
   }

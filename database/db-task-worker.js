@@ -50,10 +50,14 @@ function run() {
   switch (workerData.action) {
     case 'exportBackup': {
       const backup = encryptBackup(db.exportAll(), workerData.payload.password);
-      fs.writeFileSync(workerData.payload.filePath, JSON.stringify(backup), {
-        encoding: 'utf8',
-        mode: 0o600,
-      });
+      const destination = workerData.payload.filePath;
+      const temp = destination + '.' + crypto.randomUUID() + '.tmp';
+      try {
+        fs.writeFileSync(temp, JSON.stringify(backup), { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+        fs.renameSync(temp, destination);
+      } finally {
+        fs.rmSync(temp, { force: true });
+      }
       return { path: workerData.payload.filePath };
     }
     case 'importBackup': {
@@ -65,9 +69,6 @@ function run() {
     }
     case 'getStats':
       return db.getStats();
-    case 'cleanupOrphanImages':
-      db.cleanupOrphanImages();
-      return true;
     default:
       throw new Error(`Desteklenmeyen veritabanı görevi: ${workerData.action}`);
   }

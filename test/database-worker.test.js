@@ -69,3 +69,20 @@ test('arka plan istatistikleri açık arama dizinini ve kategorileri değiştirm
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('failed export leaves the last successful encrypted backup intact', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'clipboard-prime-export-'));
+  const payload = { filePath: path.join(directory, 'history.cpbackup'), password: 'temporary-password' };
+  try {
+    db.initialize(directory);
+    db.addNote({ content: 'keep' });
+    await runTask(directory, 'exportBackup', payload);
+    const previous = fs.readFileSync(payload.filePath);
+    db.addClipboardItem({ content_type: 'image', content: 'missing', image_path: path.join(directory, 'missing.png') });
+    await assert.rejects(runTask(directory, 'exportBackup', payload), /ENOENT/);
+    assert.deepEqual(fs.readFileSync(payload.filePath), previous);
+  } finally {
+    db.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});

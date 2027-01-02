@@ -61,6 +61,8 @@ test('yedekten not favori ve sıralama alanlarını geri yükler', () => {
     assert.equal(note.is_favorite, 1);
     assert.equal(note.sort_order, 7);
     assert.equal(note.all_sort_order, 3);
+    assert.equal(note.pinned_sort_order, 7);
+    assert.equal(note.favorite_sort_order, 7);
     assert.equal(note.category_id, db.getDefaultCategoryId());
   } finally {
     cleanup(directory);
@@ -265,17 +267,14 @@ test('gelişmiş pano filtrelerini FTS aramasıyla birlikte uygular', () => {
     const matching = db.addClipboardItem({
       content: `aranan ${'x'.repeat(1100)}`,
       content_type: 'text',
-      source_app: 'Visual Studio Code',
     });
     const oldItem = db.addClipboardItem({
       content: `aranan ${'y'.repeat(1100)}`,
       content_type: 'text',
-      source_app: 'Visual Studio Code',
     });
     db.addClipboardItem({
       content: 'aranan kısa kayıt',
       content_type: 'text',
-      source_app: 'Notepad',
     });
 
     const Database = require('better-sqlite3');
@@ -290,7 +289,6 @@ test('gelişmiş pano filtrelerini FTS aramasıyla birlikte uygular', () => {
     const result = db.getClipboardHistory({
       search: 'aran',
       recentDays: 30,
-      sourceApp: 'Studio',
       length: 'long',
       sensitive: 'no',
     });
@@ -503,4 +501,162 @@ test('filtered totals distinguish all records, matching records and the loaded p
   } finally {
     cleanup(directory);
   }
+});
+
+test('date order resets only the active view, survives restart, backup and edits', () => {
+  const directory = createDatabase();
+  let restored;
+  try {
+    const category = db.getDefaultCategoryId();
+    const other = db.addCategory({ name: 'Separate' }).id;
+    const ids = ['A', 'B', 'C'].map(title => {
+      const note = db.addNote({ title, content: title, is_pinned: 1, category_id: category });
+      db.toggleFavoriteNote(note.id);
+      return note.id;
+    });
+    const another = db.addNote({ content: 'other', category_id: other });
+    db.reorderNotes([{ id: another.id, sort_order: 9 }], other);
+    const order = indexes => indexes.map((i, rank) => ({ id: ids[i], sort_order: rank + 1 }));
+    db.reorderNotes(order([0, 1, 2]), 'all');
+    db.reorderNotes(order([1, 0, 2]), category);
+    db.reorderNotes(order([2, 0, 1]), 'pinned');
+    db.reorderNotes(order([1, 2, 0]), 'favorites');
+    const titles = filter => db.getNotes(filter).filter(n => n.title.length === 1).map(n => n.title).join('');
+    assert.equal(titles({ pinned: true }), 'CAB');
+    db.resetNoteOrder('pinned');
+    db.close();
+    db.initialize(directory);
+    assert.equal(titles({}), 'ABC');
+    assert.equal(titles({ category_id: category }), 'BAC');
+    assert.equal(titles({ favorite: true }), 'BCA');
+    assert.equal(titles({ pinned: true }), 'CBA');
+    assert.equal(db.getNotes({ pinned: true }, true).manual, false);
+    assert.throws(() => db.resetNoteOrder('invalid'));
+    const backup = db.exportAll();
+    db.close();
+    restored = createDatabase();
+    db.importAll(backup);
+    assert.equal(titles({ favorite: true }), 'BCA');
+    assert.equal(titles({ pinned: true }), 'CBA');
+    const a = db.getNotes().find(n => n.title === 'A');
+    db.resetNoteOrder(a.category_id);
+    assert.equal(db.getNotes().find(n => n.content === 'other').sort_order, 9);
+    assert.equal(titles({ favorite: true }), 'BCA');
+    const updated = db.updateNote({ id: a.id, title: 'A', content: 'updated', category_id: a.category_id });
+    assert.equal(updated.is_pinned, 1);
+    assert.equal(updated.is_favorite, 1);
+    db.resetNoteOrder('all');
+    assert.equal(db.getNotes({}, true).manual, false);
+    db.resetNoteOrder('favorites');
+    assert.equal(db.getNotes({ favorite: true }, true).manual, false);
+  } finally {
+    if (restored) cleanup(restored);
+    cleanup(directory);
+  }
+});
+
+test('legacy shared order is copied once without changing note content or dates', () => {
+  const directory = createDatabase();
+  try {
+    const note = db.addNote({ title: 'Legacy', content: 'unchanged', is_pinned: 1 });
+    db.toggleFavoriteNote(note.id);
+    db.reorderNotes([{ id: note.id, sort_order: 5 }]);
+    const file = db.getDbPath();
+    db.close();
+    const legacy = new (require('better-sqlite3'))(file);
+    legacy.exec('ALTER TABLE notes DROP COLUMN pinned_sort_order; ALTER TABLE notes DROP COLUMN favorite_sort_order;');
+    legacy.close();
+    db.initialize(directory);
+    const migrated = db.getNoteById(note.id);
+    assert.equal(migrated.content, note.content);
+    assert.equal(migrated.updated_at, note.updated_at);
+    assert.equal(migrated.pinned_sort_order, 5);
+    assert.equal(migrated.favorite_sort_order, 5);
+    db.resetNoteOrder('favorites');
+    db.close();
+    db.initialize(directory);
+    assert.equal(db.getNoteById(note.id).favorite_sort_order, 0);
+    assert.equal(db.getNoteById(note.id).sort_order, 5);
+  } finally {
+    cleanup(directory);
+  }
+});
+
+test('backup preserves equal-size images and identical notes without multiplying repeated imports', () => {
+  const directory = createDatabase();
+  try {
+    const images = ['abcd', 'dcba'].map(value => ({
+      content: '[Image: 1 KB]', content_type: 'image', image_data: Buffer.from(value).toString('base64'),
+    }));
+    const note = { title: 'copy', content: 'same', created_at: '2026-12-01 01:02:03' };
+    const data = { clipboard_history: images, notes: [note, note] };
+    db.importAll({ version: '1', data });
+    const backup = db.exportAll();
+    assert.deepEqual(backup.data.clipboard_history.map(i => i.image_data).sort(), images.map(i => i.image_data).sort());
+    assert.equal(backup.data.notes.length, 2);
+    const repeated = db.importAll(backup);
+    assert.equal(repeated.clipboard_history, 0);
+    assert.equal(repeated.notes, 0);
+  } finally { cleanup(directory); }
+});
+
+test('incomplete image backup rolls back all files and rows', () => {
+  const directory = createDatabase();
+  try {
+    const item = { content_type: 'image', content: 'photo' };
+    const data = { clipboard_history: [{ ...item, image_data: 'YWJj' }, item] };
+    assert.throws(() => db.importAll({ version: '1', data }), /image data/);
+    assert.equal(db.getClipboardHistory().total, 0);
+    assert.deepEqual(fs.readdirSync(path.join(directory, 'images')), []);
+  } finally { cleanup(directory); }
+});
+
+test('cleanup retains undoable clipboard images', () => {
+  const directory = createDatabase();
+  try {
+    const file = path.join(directory, 'images', 'clip_123.png');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'example');
+    const item = db.addClipboardItem({ content_type: 'image', content: 'photo', image_path: file });
+    const batch = db.deleteWithUndo('clipboard', [item.id]);
+    const unrelated = path.join(directory, 'images', 'personal.png');
+    const orphan = path.join(directory, 'images', 'clip_456.png');
+    fs.writeFileSync(unrelated, 'keep');
+    fs.writeFileSync(orphan, 'orphan');
+    db.cleanupOrphanImages();
+    assert.equal(fs.existsSync(unrelated), true);
+    assert.equal(fs.existsSync(orphan), false);
+    db.undoBatch(batch.token);
+    assert.equal(fs.readFileSync(file, 'utf8'), 'example');
+  } finally { cleanup(directory); }
+});
+
+test('undo after date reset and category removal restores a valid note', () => {
+  const directory = createDatabase();
+  try {
+    const category = db.addCategory({ name: 'Temporary' }).id;
+    const { id } = db.addNote({ content: 'draft', category_id: category });
+    for (const view of [category, 'all']) db.reorderNotes([{ id, sort_order: 2 }], view);
+    const batch = db.deleteWithUndo('notes', [id]);
+    db.resetNoteOrder('all');
+    db.deleteCategory(category);
+    db.undoBatch(batch.token);
+    const note = db.getNoteById(id);
+    assert.equal(note.category_id, db.getDefaultCategoryId());
+    assert.equal(note.sort_order, 0);
+    assert.equal(note.all_sort_order, 0);
+  } finally { cleanup(directory); }
+});
+
+test('stale drag cannot reorder another category or partially update a list', () => {
+  const directory = createDatabase();
+  try {
+    const category = db.addCategory({ name: 'Separate' }).id;
+    const a = db.addNote({ content: 'a', category_id: category });
+    const b = db.addNote({ content: 'b' });
+    const order = [a, b].map((n,i) => ({ id: n.id, sort_order: i + 1 }));
+    assert.throws(() => db.reorderNotes(order, category), /Selection changed/);
+    assert.equal(db.getNoteById(a.id).sort_order, 0);
+    assert.equal(db.getNoteById(b.id).sort_order, 0);
+  } finally { cleanup(directory); }
 });

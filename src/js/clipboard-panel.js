@@ -14,7 +14,6 @@ const ClipboardPanel = (() => {
     advancedFilters: document.getElementById('clipboard-advanced-filters'),
     advancedFilterCount: document.getElementById('clipboard-advanced-filter-count'),
     filterPeriod: document.getElementById('clipboard-filter-period'),
-    filterSource: document.getElementById('clipboard-filter-source'),
     filterLength: document.getElementById('clipboard-filter-length'),
     filterSensitive: document.getElementById('clipboard-filter-sensitive'),
     filterReset: document.getElementById('clipboard-filter-reset'),
@@ -200,10 +199,8 @@ const ClipboardPanel = (() => {
     [elements.filterPeriod, elements.filterLength, elements.filterSensitive].forEach((element) => {
       element?.addEventListener('change', applyAdvancedFilters);
     });
-    elements.filterSource?.addEventListener('input', applyAdvancedFilters);
     elements.filterReset?.addEventListener('click', () => {
       elements.filterPeriod.value = '0';
-      elements.filterSource.value = '';
       elements.filterLength.value = 'any';
       elements.filterSensitive.value = 'any';
       updateAdvancedFilterCount();
@@ -309,7 +306,6 @@ const ClipboardPanel = (() => {
         search: searchQuery,
       };
       params.recentDays = elements.filterPeriod?.value || '0';
-      params.sourceApp = elements.filterSource?.value.trim() || '';
       params.length = elements.filterLength?.value || 'any';
       params.sensitive = elements.filterSensitive?.value || 'any';
 
@@ -352,7 +348,7 @@ const ClipboardPanel = (() => {
         }
 
         selection.setTotal(total);
-        const narrowed = params.search.trim() || params.sourceApp || params.recentDays !== '0'
+        const narrowed = params.search.trim() || params.recentDays !== '0'
           || params.length !== 'any' || params.sensitive !== 'any';
         const label = narrowed ? window.i18n.t('status.results')
           : activeFilter !== 'all' && window.i18n.t('filter.' + activeFilter);
@@ -398,7 +394,6 @@ const ClipboardPanel = (() => {
       searchQuery
       || activeFilter !== 'all'
       || (elements.filterPeriod && elements.filterPeriod.value !== '0')
-      || (elements.filterSource && elements.filterSource.value.trim())
       || (elements.filterLength && elements.filterLength.value !== 'any')
       || (elements.filterSensitive && elements.filterSensitive.value !== 'any')
     );
@@ -415,7 +410,6 @@ const ClipboardPanel = (() => {
       button.setAttribute('aria-selected', String(active));
     });
     if (elements.filterPeriod) elements.filterPeriod.value = '0';
-    if (elements.filterSource) elements.filterSource.value = '';
     if (elements.filterLength) elements.filterLength.value = 'any';
     if (elements.filterSensitive) elements.filterSensitive.value = 'any';
     elements.advancedFilters?.classList.remove('active');
@@ -903,8 +897,6 @@ const ClipboardPanel = (() => {
         if (response && response.success) {
           await loadHistory(false, true);
           Utils.showToast(window.i18n ? window.i18n.t('toast.itemDeleted') : 'Öğe silindi', 'info');
-          // Yetim görselleri asenkron temizle
-          window.api.cleanupOrphanImages().catch(err => console.error(err));
         }
       } catch (err) {
         console.error('Silme hatası:', err);
@@ -935,7 +927,6 @@ const ClipboardPanel = (() => {
   function updateAdvancedFilterCount() {
     const count = [
       elements.filterPeriod?.value !== '0',
-      Boolean(elements.filterSource?.value.trim()),
       elements.filterLength?.value !== 'any',
       elements.filterSensitive?.value !== 'any',
     ].filter(Boolean).length;
@@ -1532,7 +1523,6 @@ const ClipboardPanel = (() => {
     if (response && response.success) {
       Utils.showToast(window.i18n ? window.i18n.t('toast.itemDeleted') : 'Öğe silindi', 'info');
       await loadHistory(false, true);
-      window.api.cleanupOrphanImages().catch((err) => console.error(err));
     }
   }
 

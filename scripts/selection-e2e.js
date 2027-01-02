@@ -16,6 +16,39 @@ module.exports = async function exerciseSelection(panel, github, general) {
   else await window.ClipboardPanel.loadHistory();
   check(!byId('clear-history-btn') && get('select-btn').classList.contains('danger'), 'trash action');
   check(get('selection-bar').querySelector('[data-i18n="btn.selectAll"]').textContent.trim(), 'select all label');
+  if (notes) {
+    const reset = byId('notes-date-order');
+    const original = rows().map(row => row.dataset.id).join();
+    check(reset.classList.contains('hidden'), 'default date order');
+    const drag = new DataTransfer();
+    const source = rows()[0];
+    source.dispatchEvent(new DragEvent('dragstart', { dataTransfer: drag, bubbles: true }));
+    rows()[2].dispatchEvent(new DragEvent('drop', { dataTransfer: drag, bubbles: true }));
+    source.dispatchEvent(new DragEvent('dragend', { dataTransfer: drag, bubbles: true }));
+    for (let i = 0; i < 100 && reset.classList.contains('hidden'); i++) await new Promise(r => setTimeout(r, 20));
+    check(reset.offsetWidth > 0 && rows().map(row => row.dataset.id).join() !== original, 'manual order');
+    reset.click();
+    for (let i = 0; i < 100 && reset.disabled; i++) await new Promise(r => setTimeout(r, 20));
+    check(reset.classList.contains('hidden') && rows().map(row => row.dataset.id).join() === original &&
+      get('list').querySelector('.date-group-header'), 'restore date order and headings');
+  } else {
+    const toggle = get('advanced-filter-btn');
+    toggle.click();
+    const bar = get('advanced-filters');
+    const controls = [...bar.children];
+    check(controls.length === 4 && bar.querySelectorAll('select').length === 3 &&
+      controls.every(el => el.offsetTop === controls[0].offsetTop) && bar.scrollWidth <= bar.clientWidth + 1, 'single row filters');
+    for (const select of bar.querySelectorAll('select')) {
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change'));
+    }
+    for (let i = 0; i < 100 && get('advanced-filter-count').textContent !== '3'; i++) await new Promise(r => setTimeout(r, 20));
+    check(get('advanced-filter-count').textContent === '3', 'three active filters');
+    get('filter-reset').click();
+    for (let i = 0; i < 100 && rows().length !== 4; i++) await new Promise(r => setTimeout(r, 20));
+    check(!get('advanced-filter-count').textContent && [...bar.querySelectorAll('select')].every(s => !s.selectedIndex), 'reset filters');
+    toggle.click();
+  }
   const sample = Number(rows()[0].dataset.id);
   const pin = notes ? window.api.togglePinNote : window.api.togglePinClipboard;
   const favorite = notes ? window.api.toggleFavoriteNote : window.api.toggleFavoriteClipboard;

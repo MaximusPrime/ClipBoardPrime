@@ -2381,19 +2381,6 @@ function registerIPCHandlers() {
     }
   });
 
-  ipcMain.handle('cleanup-orphan-images', async () => {
-    try {
-      if (db.isReady()) {
-        await runDatabaseTask('cleanupOrphanImages');
-        return { success: true };
-      }
-      return { success: false, error: 'Veritabanı hazır değil' };
-    } catch (err) {
-      console.error('cleanup-orphan-images hatası:', err);
-      return { success: false, error: err.message };
-    }
-  });
-
   // ── Clipboard ────────────────────────────────────────────────
 
   ipcMain.handle('get-clipboard-history', async (_event, params) => {
@@ -2739,8 +2726,8 @@ function registerIPCHandlers() {
 
   ipcMain.handle('get-notes', async (_event, params) => {
     try {
-      const { notes, overall } = db.getNotes(params, true);
-      return { success: true, data: notes, overall };
+      const { notes, overall, manual } = db.getNotes(params, true);
+      return { success: true, data: notes, overall, manual };
     } catch (err) {
       console.error('get-notes hatası:', err);
       return { success: false, error: err.message };
@@ -2818,14 +2805,24 @@ function registerIPCHandlers() {
     }
   });
 
-  ipcMain.handle('reorder-notes', async (_event, orderedIds, allView = false) => {
+  ipcMain.handle('reorder-notes', async (_event, orderedIds, view = false) => {
     try {
       orderedIds = requireIdOrderList(orderedIds);
-      db.reorderNotes(orderedIds, allView === true);
+      db.reorderNotes(orderedIds, view);
       return { success: true };
     } catch (err) {
       console.error('reorder-notes hatası:', err);
       return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('reset-note-order', async (_event, view) => {
+    try {
+      db.resetNoteOrder(view);
+      return { success: true };
+    } catch (err) {
+      console.error('reset-note-order:', err);
+      return { success: false };
     }
   });
 

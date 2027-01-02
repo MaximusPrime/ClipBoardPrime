@@ -96,26 +96,27 @@
           </button>
         </div>
         <div class="clipboard-advanced-filters" id="clipboard-advanced-filters">
-          <select class="setting-select" id="clipboard-filter-period" aria-label="Kayıt dönemi">
+          <select class="setting-select" id="clipboard-filter-period" data-i18n="[aria-label]advancedFilter.period" aria-label="Kayıt dönemi">
             <option value="0" data-i18n="advancedFilter.anyTime">Tüm zamanlar</option>
             <option value="1" data-i18n="advancedFilter.today">Son 24 saat</option>
             <option value="7" data-i18n="advancedFilter.lastWeek">Son 7 gün</option>
             <option value="30" data-i18n="advancedFilter.lastMonth">Son 30 gün</option>
             <option value="365" data-i18n="advancedFilter.lastYear">Son 1 yıl</option>
           </select>
-          <input class="form-input" id="clipboard-filter-source" type="text" data-i18n="[placeholder]advancedFilter.sourcePlaceholder" placeholder="Kaynak uygulama">
-          <select class="setting-select" id="clipboard-filter-length" aria-label="İçerik uzunluğu">
+          <select class="setting-select" id="clipboard-filter-length" data-i18n="[aria-label]advancedFilter.length" aria-label="İçerik uzunluğu">
             <option value="any" data-i18n="advancedFilter.anyLength">Tüm uzunluklar</option>
             <option value="short" data-i18n="advancedFilter.short">Kısa (&lt;100)</option>
             <option value="medium" data-i18n="advancedFilter.medium">Orta (100–999)</option>
             <option value="long" data-i18n="advancedFilter.long">Uzun (1000+)</option>
           </select>
-          <select class="setting-select" id="clipboard-filter-sensitive" aria-label="Hassas veri durumu">
-            <option value="any" data-i18n="advancedFilter.anySensitivity">Tüm güvenlik durumları</option>
-            <option value="no" data-i18n="advancedFilter.normalOnly">Yalnızca normal</option>
-            <option value="yes" data-i18n="advancedFilter.sensitiveOnly">Yalnızca hassas</option>
+          <select class="setting-select" id="clipboard-filter-sensitive" data-i18n="[aria-label]advancedFilter.sensitive" aria-label="Hassas veri durumu">
+            <option value="any" data-i18n="advancedFilter.anySensitivity">Tüm içerikler</option>
+            <option value="no" data-i18n="advancedFilter.normalOnly">Normal</option>
+            <option value="yes" data-i18n="advancedFilter.sensitiveOnly">Hassas</option>
           </select>
-          <button class="btn btn-ghost" id="clipboard-filter-reset" type="button" data-i18n="advancedFilter.clear">Filtreleri Temizle</button>
+          <button class="btn btn-ghost" id="clipboard-filter-reset" type="button" data-i18n="[aria-label]advancedFilter.clear [data-tooltip]advancedFilter.clear">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.5 10A9 9 0 1 1 5 18" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
         </div>
 
         <div class="clipboard-filter-toolbar">
@@ -190,6 +191,10 @@
             <input type="text" id="notes-search" class="panel-search-input" placeholder="Notlarda ara... (Ctrl+F)" data-i18n="[placeholder]search.notes" autocomplete="off" spellcheck="false" aria-label="Notlarda ara">
             <button class="search-clear-btn" id="notes-search-clear" aria-label="Aramayı temizle" data-i18n="[aria-label]search.clearAria" type="button">✕</button>
           </div>
+          <button class="advanced-filter-toolbar-btn hidden" id="notes-date-order" type="button" data-i18n="[aria-label]btn.dateOrder [data-tooltip]btn.dateOrder">
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h4m-4 3h7" stroke-linecap="round"/></svg>
+            <span data-i18n="btn.dateOrder">Tarih sırasına dön</span>
+          </button>
         </div>
 
         <div id="notes-toolbar">

@@ -19,6 +19,7 @@
     "allCategories": "Tümü"
   },
   "btn": {
+    "dateOrder": "Tarih sırasına dön",
     "clear": "Temizle",
     "newNote": "Yeni Not",
     "categoryPlus": "Kategori +",
@@ -543,14 +544,16 @@
     "lastWeek": "Son 7 gün",
     "lastMonth": "Son 30 gün",
     "lastYear": "Son 1 yıl",
-    "sourcePlaceholder": "Kaynak uygulama",
+    "period": "Zaman aralığı",
+    "length": "İçerik uzunluğu",
+    "sensitive": "Hassasiyet",
     "anyLength": "Tüm uzunluklar",
     "short": "Kısa (<100)",
     "medium": "Orta (100–999)",
     "long": "Uzun (1000+)",
-    "anySensitivity": "Tüm güvenlik durumları",
-    "normalOnly": "Yalnızca normal",
-    "sensitiveOnly": "Yalnızca hassas",
+    "anySensitivity": "Tüm içerikler",
+    "normalOnly": "Normal",
+    "sensitiveOnly": "Hassas",
     "clear": "Filtreleri Temizle"
   },
   "guide": {
@@ -590,7 +593,7 @@
     "closeClip": "Pano önizlemesini kapat",
     "closeNote": "Not önizlemesini kapat",
     "noteTitle": "Tek tık kapalıyken başlıktan notu aç",
-    "sortNotes": "Arama etkin değilken notları sırala",
+    "sortNotes": "Arama kapalıyken notları sırala. Geri almak için “Tarih sırasına dön”ü seç.",
     "hoverCard": "Klavye işlemleri için karta odaklan",
     "menu": "Kartın işlem menüsünü aç",
     "closePreview": "Önizlemeyi kapat",

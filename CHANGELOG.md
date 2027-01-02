@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Restore date order independently in All Notes, Pinned, Favorites and each category. Editing a note preserves its pin.
+- Fit date, length and sensitivity filters on one row and remove the source application filter.
+- Preserve duplicate notes and distinct images with identical size labels during restore. Failed exports keep the previous backup. Undo respects category changes and date order.
+
 - Refreshed the Windows downloads without changing the version. Automatic update checks now start on launch and show a dismissible in-app banner instead of a Windows notification.
 
 - Removed duplicate item counts from the Clipboard and Notes tabs. The status bar shows the workspace total and the number of matches for a filter, search or category. List refreshes no longer request full database statistics.

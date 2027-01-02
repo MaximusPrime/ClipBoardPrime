@@ -19,6 +19,7 @@
     "allCategories": "全部"
   },
   "btn": {
+    "dateOrder": "恢复日期排序",
     "clear": "清除",
     "newNote": "新建笔记",
     "categoryPlus": "分类 +",
@@ -543,12 +544,14 @@
     "lastWeek": "最近 7 天",
     "lastMonth": "最近 30 天",
     "lastYear": "最近 1 年",
-    "sourcePlaceholder": "来源应用",
+    "period": "时间范围",
+    "length": "内容长度",
+    "sensitive": "敏感程度",
     "anyLength": "全部长度",
     "short": "短（<100）",
     "medium": "中（100–999）",
     "long": "长（1000+）",
-    "anySensitivity": "全部安全状态",
+    "anySensitivity": "全部内容",
     "normalOnly": "仅普通内容",
     "sensitiveOnly": "仅敏感内容",
     "clear": "清除筛选"
@@ -590,7 +593,7 @@
     "closeClip": "关闭剪贴板预览",
     "closeNote": "关闭笔记预览",
     "noteTitle": "关闭单击预览后双击标题打开笔记",
-    "sortNotes": "未搜索时调整笔记顺序",
+    "sortNotes": "在未搜索时拖动笔记排序。选择“恢复日期排序”可按最近编辑时间排列。",
     "hoverCard": "聚焦卡片以使用快捷键",
     "menu": "打开卡片菜单",
     "closePreview": "关闭预览",

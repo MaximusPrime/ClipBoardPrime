@@ -7,6 +7,7 @@
 const NotesPanel = (() => {
   const elements = {
     list: document.getElementById('notes-list'),
+    dateOrder: document.getElementById('notes-date-order'),
     categoryFilter: document.getElementById('notes-category-filters'),
     manageCategoriesBtn: document.getElementById('manage-categories-btn'),
     newNoteBtn: document.getElementById('new-note-btn'),
@@ -273,7 +274,26 @@ const NotesPanel = (() => {
 
   const closeNoteMenu = setupNoteMenu();
 
+  function noteView() {
+    return /^\d+$/.test(activeCategoryFilter) ? Number(activeCategoryFilter) : activeCategoryFilter || 'all';
+  }
+
   function setupEventListeners() {
+    elements.dateOrder.addEventListener('click', async () => {
+      if (elements.dateOrder.disabled || elements.search.value.trim()) return;
+      elements.dateOrder.disabled = true;
+      try {
+        const response = await window.api.resetNoteOrder(noteView());
+        if (!response?.success) throw new Error('reset-note-order');
+        await loadNotes();
+        elements.list.scrollTop = 0;
+      } catch (error) {
+        Utils.showToast(window.i18n.t('toast.noteActionFailed'), 'error');
+      } finally {
+        elements.dateOrder.disabled = false;
+      }
+    });
+
     // Kategori filtre seçimi (Sekmeler)
     elements.categoryFilter.addEventListener('click', (e) => {
       const btn = e.target.closest('.filter-btn');
@@ -503,6 +523,7 @@ const NotesPanel = (() => {
    */
   async function loadNotes() {
     const request = ++notesRequest;
+    elements.dateOrder.classList.add('hidden');
     try {
       const params = {
         search: searchQuery,
@@ -523,7 +544,7 @@ const NotesPanel = (() => {
       if (response && response.success) {
         notesList = response.data;
         closeNoteMenu();
-        renderNotes();
+        renderNotes(response.manual);
         selection.sync();
         const label = params.search.trim() ? window.i18n.t('status.results')
           : activeCategoryFilter && elements.categoryFilter.querySelector('.filter-btn.active')?.lastElementChild.textContent;
@@ -717,7 +738,8 @@ const NotesPanel = (() => {
     }
   }
 
-  function renderNotes() {
+  function renderNotes(manualOrder) {
+    elements.dateOrder.classList.toggle('hidden', !manualOrder || Boolean(searchQuery));
     elements.list.innerHTML = '';
 
     if (notesList.length === 0) {
@@ -731,7 +753,6 @@ const NotesPanel = (() => {
       return;
     }
 
-    const manualOrder = notesList.some(note => activeCategoryFilter ? note.sort_order : note.all_sort_order);
     let lastGroup = null;
     const fragment = document.createDocumentFragment();
 
@@ -876,7 +897,7 @@ const NotesPanel = (() => {
       }));
 
       try {
-        const response = await window.api.reorderNotes(orderedIds, activeCategoryFilter === '');
+        const response = await window.api.reorderNotes(orderedIds, noteView());
         if (response && response.success) {
           await loadNotes();
         } else {

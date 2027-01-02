@@ -2,7 +2,8 @@
 
 Windows x64 · 2027-01-02
 
-- 99 tests passed. Syntax checks passed for 25 JavaScript files.
+- 107 tests passed. Syntax checks passed for 25 JavaScript files.
+- Verified independent note ordering, legacy migration, backup rollback, duplicate preservation and undo after category deletion. The latest Electron run passed at desktop scale, including the three clipboard filters and date order reset.
 - Isolated Electron tests covered tray theme selection, persistence, Settings synchronization and opening the User Guide from a hidden window. The refreshed build also passed checks for opening and dismissing the in-app update banner and disabling notifications. The guide also passed compact and wide checks in four languages.
 - Filter tests covered pinned and favorite counts, zero results, clearing a search, 55 matches on a 50-item page and bulk deletion. The full Electron run passed at 100% scale. Earlier runs encountered intermittent focus, preview, timing and window rounding failures at the desktop scale.
 - Local SQLite measurements on 20,000 synthetic clips and 1,000 notes with warm caches (51 samples) showed median first-page reads with totals around 0.15 ms for distinct timestamps. The former full statistics query alone took about 4.85 ms. These timings exclude rendering and IPC.

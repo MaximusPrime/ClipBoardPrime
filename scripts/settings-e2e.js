@@ -27,6 +27,14 @@ module.exports = async function exerciseSettings(win) {
           await new Promise(resolve => setTimeout(resolve, 20));
         }
         check(window.i18n.getLanguage() === lang, 'language ' + lang);
+        const filters = get('clipboard-advanced-filters').cloneNode(true);
+        filters.classList.add('active');
+        document.body.append(filters);
+        const fields = [...filters.children];
+        check(filters.clientWidth > 0 && filters.scrollWidth <= filters.clientWidth + 1 &&
+          fields.every(field => field.offsetTop === fields[0].offsetTop && field.clientWidth > 0),
+          'advanced filter row ' + lang);
+        filters.remove();
         const guide = get('usage-guide');
         const results = get('guide-results');
         const search = get('guide-query');

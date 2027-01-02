@@ -66,7 +66,7 @@ The application is designed around three principles:
 ### Notes and categories
 
 - Create notes manually or from clipboard items. New notes start in **General**, even when another category is open. Choose a different category in the editor before saving.
-- Edit, delete, pin, favorite, search, and reorder notes.
+- Drag notes to reorder them separately in All, Pinned, Favorites and each category. Choose **Restore date order** beside the search field to put the most recently edited notes first in that view.
 - Organize notes using color-coded categories and icons.
 - Open notes and clipboard items in a resizable preview. Maximize the main window for more room or middle-click to close the preview.
 - Converts rich clipboard content to readable plain text before saving it as a note.

@@ -19,6 +19,7 @@
     "allCategories": "All"
   },
   "btn": {
+    "dateOrder": "Restore date order",
     "clear": "Clear",
     "newNote": "New Note",
     "categoryPlus": "Category +",
@@ -544,12 +545,14 @@
     "lastWeek": "Last 7 days",
     "lastMonth": "Last 30 days",
     "lastYear": "Last year",
-    "sourcePlaceholder": "Source application",
+    "period": "Time range",
+    "length": "Content length",
+    "sensitive": "Sensitivity",
     "anyLength": "Any length",
     "short": "Short (<100)",
     "medium": "Medium (100–999)",
     "long": "Long (1000+)",
-    "anySensitivity": "Any security status",
+    "anySensitivity": "All content",
     "normalOnly": "Normal only",
     "sensitiveOnly": "Sensitive only",
     "clear": "Clear Filters"
@@ -591,7 +594,7 @@
     "closeClip": "Close the clipboard preview",
     "closeNote": "Close the note preview",
     "noteTitle": "Open the note from its title when single-click is off",
-    "sortNotes": "Reorder notes outside search results",
+    "sortNotes": "Reorder notes outside search. Select Restore date order to show the most recently edited first.",
     "hoverCard": "Focus a card for keyboard shortcuts",
     "menu": "Open the card menu",
     "closePreview": "Close the preview",
