@@ -171,8 +171,6 @@ const UsageGuide = (() => {
   }
 
   function init() {
-    const button = document.getElementById('guide-btn');
-    button.addEventListener('click', open);
     document.querySelectorAll('.guide-all').forEach(link => link.addEventListener('click', open));
     document.getElementById('tab-guide').addEventListener('click', showCategory);
     dialog.addEventListener('close', () => {
@@ -238,5 +236,5 @@ const UsageGuide = (() => {
       else open();
     }, true);
   }
-  return { init };
+  return { init, open };
 })();

@@ -14,19 +14,19 @@ async function verify() {
   if (process.argv[2] === '--child') {
     const portable = process.argv[3] === 'portable';
     const original = portable ? path.join(process.cwd(), 'Portable sample.exe') : null;
-    const name = 'ClipBoardPrime.' + (portable ? 'Portable' : 'Setup.Recommended') + '.1.0.11.exe';
-    const url = 'https://github.com/MaximusPrime/ClipBoardPrime/releases/download/v1.0.11/' + name;
+    const name = 'ClipBoardPrime.' + (portable ? 'Portable' : 'Setup.Recommended') + '.1.0.12.exe';
+    const url = 'https://github.com/MaximusPrime/ClipBoardPrime/releases/download/v1.0.12/' + name;
     process.resourcesPath = path.dirname(fixture);
     global.fetch = async request => {
       if (request === url) return new Response(fs.readFileSync(fixture));
       assert.equal(request, 'https://api.github.com/repos/MaximusPrime/ClipBoardPrime/releases/latest');
-      return Response.json({ tag_name: 'v1.0.11', assets: [{
+      return Response.json({ tag_name: 'v1.0.12', assets: [{
         name, browser_download_url: url, size: fs.statSync(fixture).size,
         digest: 'sha256:' + hash(fixture), state: 'uploaded',
       }] });
     };
     await installUpdate({
-      expected: 'v1.0.11', current: '1.0.10', portableFile: original, temp: process.cwd(),
+      expected: 'v1.0.12', current: '1.0.11', portableFile: original, temp: process.cwd(),
       userData: path.join(process.cwd(), 'data'), signal: new AbortController().signal,
       progress() {}, errorMessage: 'Fixture failed',
     });

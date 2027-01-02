@@ -13,7 +13,6 @@ const App = (() => {
     mainContent: document.querySelector('.main-content'),
     
     // Header buttons
-    themeToggle: document.getElementById('theme-toggle'),
     settingsBtn: document.getElementById('settings-btn'),
     workspaceButtons: document.querySelectorAll('[data-workspace]'),
     
@@ -184,35 +183,10 @@ const App = (() => {
       }
     });
 
-    // Tema Hızlı Değiştirme: dark → light → system → dark
-    elements.themeToggle.addEventListener('click', async () => {
-      if (!window.api) return;
-
-      const response = await window.api.getSettings();
-      if (response && response.success) {
-        const currentTheme = response.data.theme || 'dark';
-        const cycle = { dark: 'light', light: 'system', system: 'dark' };
-        const newTheme = cycle[currentTheme] || 'dark';
-
-        await window.api.saveSetting('theme', newTheme);
-        updateThemeToggleIcon(newTheme);
-
-        if (window.SettingsPanel) {
-          window.SettingsPanel.applyTheme(newTheme);
-        }
-      }
-    });
-
-    // İlk ikon simgesini ayarla
-    window.api.getSettings().then((res) => {
-      if (res && res.success) {
-        updateThemeToggleIcon(res.data.theme || 'dark');
-      }
-    });
-
     // Main process'ten gelen tray vb. navigasyon isteklerini yakala
     if (window.api.onNavigate) {
       window.api.onNavigate((page) => {
+        if (page === 'guide') UsageGuide.open();
         if (page === 'settings' && window.SettingsPanel) {
           window.SettingsPanel.openSettingsModal();
         }
@@ -303,23 +277,6 @@ const App = (() => {
         }
       }
     });
-  }
-
-  function updateThemeToggleIcon(theme) {
-    if (!elements.themeToggle) return;
-    if (theme === 'system') {
-      elements.themeToggle.innerHTML = Utils.Icons.monitor || Utils.Icons.settings;
-      elements.themeToggle.setAttribute(
-        'data-tooltip',
-        window.i18n ? window.i18n.t('tooltip.themeSystem') : 'Sistem teması (tıkla: karanlık)'
-      );
-      return;
-    }
-    elements.themeToggle.innerHTML = theme === 'dark' ? Utils.Icons.moon : Utils.Icons.sun;
-    elements.themeToggle.setAttribute(
-      'data-tooltip',
-      window.i18n ? window.i18n.t('tooltip.changeTheme') : 'Tema Değiştir'
-    );
   }
 
   function getWorkspaceMode() {
@@ -613,7 +570,6 @@ const App = (() => {
     setWorkspaceMode,
     cycleWorkspaceMode,
     applyKeyboardHelpVisibility,
-    updateThemeToggleIcon,
   };
 })();
 

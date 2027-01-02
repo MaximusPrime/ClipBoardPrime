@@ -801,7 +801,6 @@ const SettingsPanel = (() => {
         // Tema ayarı değiştiyse anında uygula
         if (key === 'theme') {
           applyTheme(value);
-          window.App?.updateThemeToggleIcon?.(value);
         }
         if (key === 'showKeyboardHelp') {
           window.App?.applyKeyboardHelpVisibility?.();
@@ -830,7 +829,10 @@ const SettingsPanel = (() => {
    * Dışarıdan tetiklenen ayar güncellemelerinde UI alanını senkronize eder
    */
   function updateUIField(key, value) {
-    if (key === 'theme') elements.theme.value = value;
+    if (key === 'theme') {
+      elements.theme.value = value;
+      applyTheme(value);
+    }
     else if (key === 'startWithWindows') elements.autostart.checked = value === 'true';
     else if (key === 'detectSensitive') elements.sensitive.checked = value === 'true';
     else if (key === 'maxHistory') elements.historyLimit.value = value;

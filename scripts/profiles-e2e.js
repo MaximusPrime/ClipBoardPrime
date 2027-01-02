@@ -52,6 +52,18 @@ module.exports = async function exerciseProfiles(win, openPopup, BrowserWindow) 
   await wait(200);
   const wide = win.getBounds();
   await capture(win, 'wide');
+  assert.equal(await execute("!!document.querySelector('#theme-toggle, #guide-btn')"), false);
+  for (const theme of ['system', 'dark', 'light']) {
+    await menu(theme, 'wide');
+    assert.equal(await execute("document.getElementById('setting-theme').value"), theme);
+    assert.equal(await execute("(async () => (await window.api.getSettings()).data.theme)()"), theme);
+    if (theme !== 'system') assert.equal(await execute("document.documentElement.dataset.theme"), theme);
+  }
+  win.hide();
+  await menu('guide', 'wide');
+  assert.ok(win.isVisible());
+  assert.ok(await execute("document.getElementById('usage-guide').open"));
+  await execute("document.getElementById('usage-guide').close()");
   await menu('clipboardMonitoring', 'wide');
   assert.equal(await execute("window.App.settings.clipboardMonitoring"), 'false');
   assert.equal(await execute("document.getElementById('monitoring-status').classList.contains('paused')"), true);

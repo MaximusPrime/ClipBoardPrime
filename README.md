@@ -8,13 +8,13 @@
 
   Store clipboard history locally, find past content instantly, paste it into the active window, and turn frequently used items into organized notes.
 
-  [![Version](https://img.shields.io/badge/version-1.0.11-6366f1?style=flat-square)](package.json)
+  [![Version](https://img.shields.io/badge/version-1.0.12-6366f1?style=flat-square)](package.json)
   [![Electron](https://img.shields.io/badge/Electron-43-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
   [![Platform](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square&logo=windows&logoColor=white)](#system-requirements)
   [![Windows CI](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml/badge.svg)](https://github.com/MaximusPrime/ClipBoardPrime/actions/workflows/ci.yml)
   [![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square)](LICENSE)
 
-  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.11.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
+  [Download for Windows](https://github.com/MaximusPrime/ClipBoardPrime/releases/latest) · [Release notes](RELEASE_NOTES_v1.0.12.md) · [Features](#features) · [Security](#security-and-privacy) · [Installation](#installation) · [Development](#development) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -75,7 +75,7 @@ The application is designed around three principles:
 
 - Dark, light, and system themes.
 - Turkish, English, Simplified Chinese, and Brazilian Portuguese interfaces.
-- Press **F1** or choose **User Guide** below either list to search keyboard shortcuts and mouse actions. The guide reflects your current settings.
+- Press **F1** or choose **User Guide** from the tray menu, Settings or below either list to search keyboard shortcuts and mouse actions. The guide reflects your current settings.
 - Separate customizable global shortcuts for Clipboard and Notes.
 - Optional launch at Windows startup.
 - Adjustable clipboard polling interval and history limit.
@@ -142,7 +142,7 @@ The tray menu and settings below show version 1.0.9 in English.
     <tr>
       <td width="50%" align="center">
         <strong>System tray menu</strong><br><br>
-        <img src="website/public/images/screenshots/tray-menu.png" alt="Pause capture, switch modes or keep the window on top">
+        <img src="website/public/images/screenshots/tray-menu.png" alt="Choose a theme, open the User Guide or pause capture">
       </td>
       <td width="50%" align="center">
         <strong>Compact and Wide modes</strong><br><br>
@@ -203,7 +203,7 @@ Download the installer or portable executable from the project’s [GitHub Relea
 | `ClipBoardPrime.Setup.Recommended.<version>.exe` | Recommended Windows installation with an optional install directory |
 | `ClipBoardPrime.Portable.<version>.exe` | Keeps application data in the adjacent `data` directory |
 
-The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.11.md#sha-256) before opening it.
+The Windows executables are unsigned. Compare the downloaded file’s SHA-256 hash with the [release checksums](RELEASE_NOTES_v1.0.12.md#sha-256) before opening it.
 
 ### Updates
 

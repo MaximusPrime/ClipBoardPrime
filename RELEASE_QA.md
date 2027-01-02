@@ -1,3 +1,15 @@
+# ClipBoardPrime 1.0.12 release verification
+
+Windows x64 · 2027-01-02
+
+- 96 tests passed. Syntax checks passed for 25 JavaScript files.
+- Isolated Electron tests covered tray theme selection, persistence, Settings synchronization and opening the User Guide from a hidden window. The guide also passed compact and wide checks in four languages.
+- Both v1.0.11 to v1.0.12 update handoffs passed with test executables. No live installation was upgraded.
+- Both unsigned EXE archives passed 7-Zip integrity checks. The changed interface files in app.asar matched their sources. [SHA-256](RELEASE_NOTES_v1.0.12.md#sha-256)
+- Astro checks and both production site builds passed.
+
+---
+
 # ClipBoardPrime 1.0.11 release verification
 
 Windows x64 · 2027-01-02
@@ -6,7 +18,7 @@ Windows x64 · 2027-01-02
 - The final isolated Electron run passed. It covered the User Guide in four languages at compact and wide sizes, search, settings links, configured shortcuts, card previews, Space, Escape and independent middle-click preferences. Double-click paste used a test receiver.
 - Earlier runs intermittently reported first-run dialog height or a one-pixel difference in cursor window bounds. The final run passed without relaxing those checks.
 - Both v1.0.10 to v1.0.11 update handoffs passed with test executables. The packaged update helper, guide, stylesheet and four locales matched the build inputs.
-- Both unsigned Windows EXE archives passed integrity checks. [SHA-256](RELEASE_NOTES_v1.0.11.md#sha-256)
+- Both unsigned Windows EXE archives passed integrity checks. [SHA-256](https://github.com/MaximusPrime/ClipBoardPrime/releases/tag/v1.0.11)
 - Astro checks and the production website build passed.
 
 The tests did not install the release over a live Windows installation.

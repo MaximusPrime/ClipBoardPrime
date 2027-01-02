@@ -994,6 +994,8 @@ function setWindowProfile(mode) {
   }
 }
 
+const trayThemes = ['dark', 'light', 'system'];
+
 function updateTrayMenu() {
   trayLabels = {
     clipboard: getTranslation('tray.openClipboard'),
@@ -1002,6 +1004,11 @@ function updateTrayMenu() {
     wide: getTranslation('settings.wide'),
     clipboardMonitoring: getTranslation('settings.monitoringLabel'),
     alwaysOnTop: getTranslation('settings.alwaysOnTopLabel'),
+    guide: getTranslation('guide.title'),
+    theme: getTranslation('settings.themeLabel'),
+    dark: getTranslation('settings.themeDark'),
+    light: getTranslation('settings.themeLight'),
+    system: getTranslation('settings.themeSystem'),
     settings: getTranslation('tray.settings'),
     exit: getTranslation('tray.exit'),
   };
@@ -1010,19 +1017,20 @@ function updateTrayMenu() {
 
 function trayState() {
   if (!trayLabels) updateTrayMenu();
-  const theme = db.getSetting('theme');
+  const theme = db.getSetting('theme') || 'dark';
   const contentWidth = mainWindow.getContentBounds().width;
   const bounds = mainWindow.getBounds();
   const frame = Math.max(0, bounds.width - contentWidth);
   return {
     labels: trayLabels, version: app.getVersion(), language: db.getSetting('language') || 'en',
+    themePreference: theme,
     theme: theme === 'system' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : theme,
     mode: contentWidth >= WIDE_CONTENT_WIDTH ? 'wide' : 'compact',
     canWiden: screen.getDisplayMatching(bounds).workArea.width - frame >= WIDE_CONTENT_WIDTH,
     fullscreen: mainWindow.isFullScreen(),
     monitoring: !monitor.paused,
     pinned: db.getSetting('alwaysOnTop') === 'true',
-    shortcuts: { clipboard: db.getSetting('globalShortcut'), notes: db.getSetting('notesGlobalShortcut') },
+    shortcuts: { guide: 'F1', clipboard: db.getSetting('globalShortcut'), notes: db.getSetting('notesGlobalShortcut') },
   };
 }
 
@@ -1040,9 +1048,9 @@ function runTrayAction(action) {
     }
     return;
   }
-  if (action === 'alwaysOnTop') {
-    const key = 'alwaysOnTop';
-    const value = String(db.getSetting(key) !== 'true');
+  if (action === 'alwaysOnTop' || trayThemes.includes(action)) {
+    const key = action === 'alwaysOnTop' ? action : 'theme';
+    const value = key === 'theme' ? action : String(db.getSetting(key) !== 'true');
     db.saveSetting(key, value);
     handleSettingChange(key, value);
     mainWindow.webContents.send('settings-changed', { key, value });
@@ -1054,7 +1062,7 @@ function runTrayAction(action) {
     if (trayState().mode !== action) setWindowProfile(action);
   }
   showWindow({ explicitProfile: action === 'compact' || action === 'wide' });
-  if (action === 'settings') mainWindow.webContents.send('navigate', 'settings');
+  if (action === 'settings' || action === 'guide') mainWindow.webContents.send('navigate', action);
 }
 
 function nativeTrayMenu(state) {
@@ -1068,7 +1076,9 @@ function nativeTrayMenu(state) {
     { type: 'separator' },
     item('clipboardMonitoring', { type: 'checkbox', checked: state.monitoring }),
     item('alwaysOnTop', { type: 'checkbox', checked: state.pinned }),
-    item('settings'), { type: 'separator' }, item('exit'),
+    { label: state.labels.theme, submenu: trayThemes.map(theme =>
+      item(theme, { type: 'radio', checked: state.themePreference === theme })) },
+    item('guide'), item('settings'), { type: 'separator' }, item('exit'),
   ]);
 }
 
@@ -3169,6 +3179,9 @@ function handleSettingChange(key, value) {
       }
       break;
 
+    case 'theme':
+      if (tray && process.platform !== 'win32') updateTrayMenu();
+      break;
     case 'language':
       updateTrayIndicator();
       // Sistem tepsisi dilini güncelle

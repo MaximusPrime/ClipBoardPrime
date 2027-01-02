@@ -55,7 +55,7 @@ module.exports = async function exerciseSettings(win) {
         check(results.querySelectorAll('.guide-row').length === 1, 'cross-tab shortcut search');
         press('Escape');
         check(!guide.open && get('settings-modal').classList.contains('active'), 'guide Escape');
-        get('guide-btn').click();
+        press('F1');
         get('guide-mouse').click();
         results.querySelector('[data-setting="setting-note-middle-click-close"]').click();
         await Promise.resolve();
