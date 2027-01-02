@@ -1,3 +1,13 @@
+### Refreshed Windows downloads · v1.0.12
+
+With automatic checks enabled, ClipBoardPrime checks for updates as soon as it starts. A banner below the title bar replaces the Windows update notification. Select the banner to review the update or dismiss it for this session.
+
+The Clipboard and Notes tabs now show just their icons and names. The status bar shows the total and, when you filter or search, the number of matching items across all pages. Refreshing a list no longer runs a full statistics scan. Notes actions run from New Note to Categories to Delete. In Settings, the User Guide is now between Data and About.
+
+**Already running the original v1.0.12?** The version number is unchanged, so the updater will not offer this refresh. To get the new notification behavior, exit ClipBoardPrime from the tray and download your edition below. For Portable, replace only the EXE and keep the data folder.
+
+[Source for the refreshed Windows builds](https://github.com/MaximusPrime/ClipBoardPrime/tree/200fed8d1a206596d01fcc213c595ef2d1ba129b) · The original tag and automatic source archives still refer to the first build.
+
 ### New in v1.0.12
 
 - **Choose a theme from the tray.** Right-click the ClipBoardPrime icon and select Dark, Light or System. Your choice takes effect immediately and is saved in Settings.
@@ -59,8 +69,8 @@ For v1.0.6 or earlier, back up your data and exit from the system tray before up
 Both Windows packages are unsigned. Windows SmartScreen may display a warning.
 
 ```text
-7F10B280245812737B596FA37B0E511948A3D943B54D82C91DC85A36BC61773C  ClipBoardPrime.Portable.1.0.12.exe
-4378B5B32930908278E61C6768455A1FD714149239D004DCAEC968C19BF63A54  ClipBoardPrime.Setup.Recommended.1.0.12.exe
+15FDA683C52683953634C5A37F151DB84C2E44AB58EB0A889EA7D5009ABCDDA3  ClipBoardPrime.Portable.1.0.12.exe
+2CAC90B4E1A8F1AD32867D1238759FA9D9CABD39315809481815BA8C2B31F89E  ClipBoardPrime.Setup.Recommended.1.0.12.exe
 ```
 
-[All changes since v1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...v1.0.12)
+[All changes since v1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...200fed8d1a206596d01fcc213c595ef2d1ba129b)

@@ -2,8 +2,10 @@
 
 Windows x64 · 2027-01-02
 
-- 96 tests passed. Syntax checks passed for 25 JavaScript files.
+- 99 tests passed. Syntax checks passed for 25 JavaScript files.
 - Isolated Electron tests covered tray theme selection, persistence, Settings synchronization and opening the User Guide from a hidden window. The refreshed build also passed checks for opening and dismissing the in-app update banner and disabling notifications. The guide also passed compact and wide checks in four languages.
+- Filter tests covered pinned and favorite counts, zero results, clearing a search, 55 matches on a 50-item page and bulk deletion. The full Electron run passed at 100% scale. Earlier runs encountered intermittent focus, preview, timing and window rounding failures at the desktop scale.
+- Local SQLite measurements on 20,000 synthetic clips and 1,000 notes with warm caches (51 samples) showed median first-page reads with totals around 0.15 ms for distinct timestamps. The former full statistics query alone took about 4.85 ms. These timings exclude rendering and IPC.
 - Both v1.0.11 to v1.0.12 update handoffs passed with test executables. No live installation was upgraded.
 - Both unsigned EXE archives passed 7-Zip integrity checks. The changed interface files in app.asar matched their sources. [SHA-256](RELEASE_NOTES_v1.0.12.md#sha-256)
 - Astro checks and both production site builds passed.
