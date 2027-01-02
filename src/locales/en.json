@@ -419,7 +419,6 @@
   "status": {
     "items": "items",
     "notes": "notes",
-    "pinned": "pinned",
     "active": "Active",
     "paused": "Clipboard monitoring paused",
     "watching": "Watching clipboard"

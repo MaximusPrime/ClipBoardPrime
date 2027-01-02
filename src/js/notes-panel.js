@@ -7,7 +7,6 @@
 const NotesPanel = (() => {
   const elements = {
     list: document.getElementById('notes-list'),
-    count: document.getElementById('notes-count'),
     categoryFilter: document.getElementById('notes-category-filters'),
     manageCategoriesBtn: document.getElementById('manage-categories-btn'),
     newNoteBtn: document.getElementById('new-note-btn'),
@@ -598,8 +597,6 @@ const NotesPanel = (() => {
    * Not sayaçlarını günceller
    */
   function updateCounters() {
-    elements.count.textContent = notesList.length;
-
     // app.js'teki global sayaç durumlarını güncelle
     if (window.App && typeof window.App.updateStatusBar === 'function') {
       window.App.updateStatusBar();

@@ -7,7 +7,6 @@
 const ClipboardPanel = (() => {
   const elements = {
     list: document.getElementById('clipboard-list'),
-    count: document.getElementById('clipboard-count'),
     filters: document.getElementById('clipboard-filters'),
     search: document.getElementById('clipboard-search'),
     searchClear: document.getElementById('clipboard-search-clear'),
@@ -395,8 +394,6 @@ const ClipboardPanel = (() => {
       totalCount = Math.max(0, total);
     }
     selection.setTotal(totalCount);
-    elements.count.textContent = totalCount;
-
     // app.js'teki global durum güncellemesini tetikle
     if (window.App && typeof window.App.updateStatusBar === 'function') {
       window.App.updateStatusBar();

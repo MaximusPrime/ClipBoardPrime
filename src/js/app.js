@@ -19,7 +19,6 @@ const App = (() => {
     // Status Bar
     statusClips: document.querySelector('#status-clips span'),
     statusNotes: document.querySelector('#status-notes span'),
-    statusPinned: document.querySelector('#status-pinned span'),
     
     // Confirm Dialog
     confirmDialog: document.getElementById('confirm-dialog'),
@@ -325,7 +324,6 @@ const App = (() => {
         const stats = response.data;
         elements.statusClips.textContent = Utils.formatNumber(stats.clipboard.total);
         elements.statusNotes.textContent = Utils.formatNumber(stats.notes.total);
-        elements.statusPinned.textContent = Utils.formatNumber(stats.clipboard.pinned);
       }
     } catch (err) {
       console.error('İstatistikler yüklenemedi:', err);

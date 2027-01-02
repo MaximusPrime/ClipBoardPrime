@@ -419,7 +419,6 @@
 	"status": {
 		"items": "itens",
 		"notes": "notas",
-		"pinned": "fixado(s)",
 		"active": "Ativo",
 		"paused": "Monitoramento pausado",
 		"watching": "Monitorando área de transferência"

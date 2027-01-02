@@ -538,6 +538,12 @@ test('aktif pencereye yapıştırma sıralı ve doğrulanmış hedefe güvenli b
   assert.doesNotMatch(source, /mshta|WScript\.Shell|SendKeys/);
 });
 
+test('workspace totals remain in the status bar only', () => {
+  const html = read('src/index.html');
+  assert.doesNotMatch(html, /workspace-count|status-pinned|id="(?:clipboard|notes)-count"/);
+  for (const id of ['status-clips', 'status-notes']) assert.ok(html.includes('id="' + id + '"'));
+});
+
 test('notes title bar puts creation first and deletion next to settings', () => {
   const header = read('src/index.html').split('titlebar-panel-actions-notes')[1].split('</header>')[0];
   assert.deepEqual([...header.matchAll(/<button [^>]*id="([^"]+)"/g)].map(m => m[1]),

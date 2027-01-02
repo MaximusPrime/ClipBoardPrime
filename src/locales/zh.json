@@ -418,7 +418,6 @@
   "status": {
     "items": "条",
     "notes": "条笔记",
-    "pinned": "条已固定",
     "active": "运行中",
     "paused": "已暂停监视剪贴板",
     "watching": "正在监视剪贴板"
