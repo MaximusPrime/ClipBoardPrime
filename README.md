@@ -19,7 +19,7 @@
 </div>
 
 <p align="center">
-  <img src="screenshort/ClipBoardPrime_bua6WwVPcV.png" alt="ClipBoardPrime compact clipboard history with search, filters, and keyboard focus" width="540">
+  <img src="website/public/images/screenshots/history-compact.png" alt="ClipBoardPrime compact clipboard history with date, length and sensitivity filters" width="540">
 </p>
 
 ## Overview
@@ -115,28 +115,28 @@ The importer remains compatible with earlier JSON exports. New exports use the e
 
 ## Screenshots
 
-The tray menu and settings below show version 1.0.9 in English.
+ClipBoardPrime 1.0.12 in English, using sample clipboard entries and notes.
 
 <div align="center">
   <table>
     <tr>
       <td width="50%" align="center">
         <strong>Compact clipboard history</strong><br><br>
-        <img src="screenshort/ClipBoardPrime_bua6WwVPcV.png" alt="Compact clipboard history with filters and focused card">
+        <img src="website/public/images/screenshots/history-compact.png" alt="Compact clipboard history with filters and keyboard shortcuts">
       </td>
       <td width="50%" align="center">
         <strong>Organized notes</strong><br><br>
-        <img src="screenshort/ClipBoardPrime_MWLqBWEiJE.png" alt="Notes workspace with categories and compact note cards">
+        <img src="website/public/images/screenshots/notes-workspace.png" alt="Notes workspace with categories and compact note cards">
       </td>
     </tr>
     <tr>
       <td width="50%" align="center">
         <strong>Guided first-run setup</strong><br><br>
-        <img src="screenshort/ClipBoardPrime_SvhhDbN4FC.png" alt="ClipBoardPrime welcome screen describing core capabilities">
+        <img src="website/public/images/screenshots/welcome-guided.png" alt="ClipBoardPrime welcome screen describing core capabilities">
       </td>
       <td width="50%" align="center">
         <strong>Live personalization</strong><br><br>
-        <img src="screenshort/ClipBoardPrime_lIX55GHkJ0.png" alt="Onboarding preferences for language, theme, startup screen, and Windows startup">
+        <img src="website/public/images/screenshots/live-preferences.png" alt="Onboarding preferences for language, theme, startup screen, and Windows startup">
       </td>
     </tr>
     <tr>
@@ -167,6 +167,12 @@ The tray menu and settings below show version 1.0.9 in English.
       <td width="50%" align="center">
         <strong>Keyboard shortcuts</strong><br><br>
         <img src="website/public/images/screenshots/shortcuts.png" alt="Customize, disable or reset shortcuts">
+      </td>
+    </tr>
+    <tr>
+      <td colspan="2" align="center">
+        <strong>User Guide</strong><br><br>
+        <img src="website/public/images/screenshots/user-guide.png" alt="Keyboard shortcuts in the searchable User Guide" width="640">
       </td>
     </tr>
   </table>
