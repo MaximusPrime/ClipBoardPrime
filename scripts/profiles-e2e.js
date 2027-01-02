@@ -93,6 +93,32 @@ module.exports = async function exerciseProfiles(win, openPopup, BrowserWindow) 
   await execute("window.api.setWindowProfile('compact')");
   await wait(160);
   assert.deepEqual(win.getBounds(), compact);
+  if (process.platform === 'win32') {
+    // Exercise the real native message hooks on the isolated test window.
+    const post = require('koffi').load('user32.dll').func('bool __stdcall PostMessageW(void *, uint32_t, uintptr_t, intptr_t)');
+    const hwnd = win.getNativeWindowHandle().readBigUInt64LE();
+    const inside = () => {
+      const b = win.getBounds();
+      return b.x >= area.x && b.y >= area.y && b.x + b.width <= area.x + area.width &&
+        b.y + b.height <= area.y + area.height;
+    };
+    assert.ok(post(hwnd, 0x0231, 0, 0));
+    await wait(80);
+    win.setPosition(area.x + area.width - compact.width + 70, area.y + 10);
+    await wait(600);
+    assert.ok(!inside(), 'allow moving beyond the edge while dragging');
+    assert.ok(post(hwnd, 0x0232, 0, 0));
+    await wait(180);
+    assert.ok(inside(), 'fit after release');
+    win.setPosition(area.x - 60, area.y + 10);
+    require('electron').screen.emit('display-metrics-changed', {}, { workArea: area }, ['workArea']);
+    await wait(300);
+    assert.ok(inside(), 'fit after display change');
+    let prevented = false;
+    win.emit('will-resize', { preventDefault() { prevented = true; } },
+      { ...win.getBounds(), height: area.height + 100 }, { edge: 'bottom' });
+    assert.ok(prevented && inside(), 'limit manual resize to work area');
+  }
   win.setBounds(original);
   if (output) fs.writeFileSync(path.join(output, 'tray-times.json'), JSON.stringify(samples));
 };

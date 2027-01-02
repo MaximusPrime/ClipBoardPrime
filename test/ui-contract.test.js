@@ -632,3 +632,25 @@ test('imleç kenarda olduğunda pencere diğer yana açılır ve yalnızca gerek
   assert.deepEqual(cursorBounds({ x: -1270, y: 32 }, area, size), { x: -1258, y: 44, ...size });
   assert.deepEqual(cursorBounds({ x: -700, y: 400 }, area, { width: 1500, height: 900 }), area);
 });
+
+test('pencere görev çubuğuna taşmadan tüm kenarlara oturur', () => {
+  const { fitWorkArea } = require('../lib/window-profiles');
+  const area = { x: -1280, y: 40, width: 1280, height: 720 };
+  const original = { x: -1200, y: 60, width: 540, height: 640 };
+  assert.deepEqual(fitWorkArea(original, area), original);
+  assert.deepEqual(fitWorkArea({ ...original, x: -1500, y: -90 }, area),
+    { ...original, x: -1280, y: 40 });
+  assert.deepEqual(fitWorkArea({ ...original, x: -300, y: 410 }, area),
+    { ...original, x: -540, y: 120 });
+  const tiny = { x: 1920, y: -50, width: 400, height: 480 };
+  assert.deepEqual(fitWorkArea(original, tiny), tiny);
+});
+
+test('boyut değişirken sürüklenmeyen köşe sabit kalır', () => {
+  const { fitWorkArea } = require('../lib/window-profiles');
+  const area = { x: 40, y: 0, width: 1200, height: 800 };
+  assert.deepEqual(fitWorkArea({ x: -150, y: -40, width: 900, height: 720 }, area, true),
+    { x: 40, y: 0, width: 710, height: 680 });
+  assert.deepEqual(fitWorkArea({ x: 530, y: 120, width: 900, height: 720 }, area, true),
+    { x: 530, y: 120, width: 710, height: 680 });
+});

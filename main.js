@@ -36,6 +36,7 @@ const {
   workspaceBoundsKey,
   WIDE_CONTENT_WIDTH,
   windowProfileKey,
+  fitWorkArea,
   profileBounds,
   cursorBounds,
   defaultWorkspaceBounds: getDefaultWorkspaceBounds,
@@ -698,6 +699,7 @@ function createWindow(runTests = isE2E) {
       const { workArea } = screen.getPrimaryDisplay();
       windowBounds.x = workArea.x + workArea.width - windowBounds.width - 16;
       windowBounds.y = workArea.y + workArea.height - windowBounds.height - 16;
+      windowBounds = fitWorkArea(windowBounds, workArea);
     } catch (e) { /* merkeze bırak */ }
   }
 
@@ -716,8 +718,8 @@ function createWindow(runTests = isE2E) {
     height: windowBounds.height,
     x: windowBounds.x,
     y: windowBounds.y,
-    minWidth: 420,
-    minHeight: 520,
+    minWidth: Math.min(420, windowBounds.width),
+    minHeight: Math.min(520, windowBounds.height),
     frame: true,
     movable: true,
     resizable: true,
@@ -814,10 +816,11 @@ function createWindow(runTests = isE2E) {
 
   // Pencere boyutu/konumu ve büyütülmüş durumu değişince kaydet.
   // İmleç yanında açma gibi geçici konumlandırmalar kullanıcının son konumunu ezmez.
+  let nativeDrag = false;
   let lastSavedState;
   const saveBounds = () => {
     if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMinimized() || mainWindow.isFullScreen()) return;
-    if (!isApplyingWorkspaceBounds) {
+    if (!isApplyingWorkspaceBounds && !nativeDrag) {
       try {
         const maximized = mainWindow.isMaximized();
         const current = mainWindow.getBounds();
@@ -854,8 +857,35 @@ function createWindow(runTests = isE2E) {
     if (mainWindow === owner) saveBounds();
   }, 500);
 
-  mainWindow.on('will-resize', () => {
+  const canFit = () => mainWindow === owner && !owner.isDestroyed() &&
+    !owner.isMinimized() && !owner.isMaximized() && !owner.isFullScreen() && !owner.isSnapped();
+  const fitAfterMove = () => {
+    if (nativeDrag || !canFit()) return;
+    fitWindowToDisplay();
+    saveBoundsDebounced();
+  };
+  // A pause mid-drag must neither move the window nor persist its temporary bounds.
+  if (process.platform === 'win32') {
+    owner.hookWindowMessage(0x0231, () => { nativeDrag = true; }); // WM_ENTERSIZEMOVE
+    owner.hookWindowMessage(0x0232, () => { // WM_EXITSIZEMOVE
+      nativeDrag = false;
+      setImmediate(fitAfterMove);
+    });
+  }
+  const displayChanged = debounce(fitAfterMove, 150);
+  const displayEvents = ['display-added', 'display-removed', 'display-metrics-changed'];
+  for (const event of displayEvents) screen.on(event, displayChanged);
+  owner.on('restore', displayChanged);
+  owner.on('unmaximize', displayChanged);
+  mainWindow.on('will-resize', (event, proposed) => {
     if (transientWindowPosition) transientWindowPosition.resized = true;
+    if (!proposed || !canFit()) return;
+    const current = owner.getBounds();
+    const area = screen.getDisplayMatching(current).workArea;
+    const target = fitWorkArea(proposed, area, true);
+    if (sameBounds(target, proposed)) return;
+    event.preventDefault();
+    if (!sameBounds(current, target)) restoreWindowBounds(target);
   });
   mainWindow.on('resize', saveBoundsDebounced);
   // Only a user drag makes a temporary cursor position permanent.
@@ -866,6 +896,7 @@ function createWindow(runTests = isE2E) {
 
   // Pencere kapandığında referansı temizle
   mainWindow.on('closed', () => {
+    for (const event of displayEvents) screen.removeListener(event, displayChanged);
     mainWindow = null;
     transientWindowPosition = null;
     saveWindowBoundsNow = () => {};
@@ -1183,14 +1214,8 @@ function showWindow({ explicitProfile = false } = {}) {
   const opening = !mainWindow.isVisible() || mainWindow.isMinimized();
   if (mainWindow.isMinimized()) mainWindow.restore();
   if (opening) positionWindowForOpen(explicitProfile);
-  // Windows Snap/Aero tek pencere yöneticisi olsun. Ekran dışı kalmış bir
-  // konumu yalnızca pencere gizliyken, gösterilmeden hemen önce düzelt.
-  if (!mainWindow.isVisible() && !mainWindow.isMaximized() && !mainWindow.isFullScreen()) {
-    const current = mainWindow.getBounds();
-    const constrained = constrainBoundsToDisplay(current);
-    const changed = ['x', 'y', 'width', 'height']
-      .some((key) => current[key] !== constrained[key]);
-    if (changed) restoreWindowBounds(constrained);
+  if (opening && !mainWindow.isMaximized() && !mainWindow.isFullScreen() && !mainWindow.isSnapped()) {
+    fitWindowToDisplay();
   }
   mainWindow.show();
   mainWindow.focus();
@@ -1493,19 +1518,26 @@ function constrainBoundsToDisplay(bounds) {
   const safeHeight = Number.isFinite(Number(bounds.height)) ? Number(bounds.height) : 600;
   const safeX = Number.isFinite(Number(bounds.x)) ? Number(bounds.x) : 100;
   const safeY = Number.isFinite(Number(bounds.y)) ? Number(bounds.y) : 100;
-  const display = screen.getDisplayNearestPoint({
-    x: safeX + Math.round(safeWidth / 2),
-    y: safeY + Math.round(safeHeight / 2),
-  });
-  const area = display.workArea;
-  const width = Math.min(area.width, Math.max(420, Math.round(safeWidth)));
-  const height = Math.min(area.height, Math.max(520, Math.round(safeHeight)));
-  return {
-    width,
-    height,
-    x: Math.min(Math.max(safeX, area.x), area.x + area.width - width),
-    y: Math.min(Math.max(safeY, area.y), area.y + area.height - height),
+  const rect = {
+    x: Math.round(safeX), y: Math.round(safeY),
+    width: Math.max(1, Math.round(safeWidth)), height: Math.max(1, Math.round(safeHeight)),
   };
+  return fitWorkArea(rect, screen.getDisplayMatching(rect).workArea);
+}
+
+function sameBounds(a, b) {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+function fitWindowToDisplay() {
+  const current = mainWindow.getBounds();
+  const area = screen.getDisplayMatching(current).workArea;
+  const target = fitWorkArea(current, area);
+  const [w, h] = mainWindow.getMinimumSize();
+  const minWidth = Math.min(420, area.width);
+  const minHeight = Math.min(520, area.height);
+  if (w !== minWidth || h !== minHeight) mainWindow.setMinimumSize(minWidth, minHeight);
+  if (!sameBounds(current, target)) restoreWindowBounds(target);
 }
 
 function applyWorkspaceMode(mode, options = {}) {
@@ -1524,7 +1556,7 @@ function applyWorkspaceMode(mode, options = {}) {
   const transitionId = ++workspaceBoundsTransitionId;
   isApplyingWorkspaceBounds = true;
   if (workspaceBoundsReleaseTimer) clearTimeout(workspaceBoundsReleaseTimer);
-  mainWindow.setMinimumSize(420, 520);
+  mainWindow.setMinimumSize(Math.min(420, constrained.width), Math.min(520, constrained.height));
   mainWindow.setResizable(true);
   restoreWindowBounds(constrained);
   workspaceBoundsReleaseTimer = setTimeout(() => {
