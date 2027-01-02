@@ -1,12 +1,17 @@
 ### Refreshed Windows downloads · v1.0.12
 
+- **Restore date order** after dragging notes. All Notes, Pinned, Favorites and each category remember separate orders. Resetting one puts the most recently edited note first and leaves other views alone. Editing a pinned note keeps it pinned.
+- **Filter the clipboard** by date, length and sensitivity on one row. The source app filter has been removed.
+- **Back up and restore** distinct images with the same size label and identical copies of notes. If an image is missing, backup or restore stops with an error so you can check the data. A failed export preserves the previous backup.
+- **Undo a bulk deletion** without losing images to background cleanup. If a category has since been deleted, restored notes go to the default category.
+
 With automatic checks enabled, ClipBoardPrime checks for updates as soon as it starts. A banner below the title bar replaces the Windows update notification. Select the banner to review the update or dismiss it for this session.
 
 The Clipboard and Notes tabs now show just their icons and names. The status bar shows the total and, when you filter or search, the number of matching items across all pages. Refreshing a list no longer runs a full statistics scan. Notes actions run from New Note to Categories to Delete. In Settings, the User Guide is now between Data and About.
 
-**Already running the original v1.0.12?** The version number is unchanged, so the updater will not offer this refresh. To get the new notification behavior, exit ClipBoardPrime from the tray and download your edition below. For Portable, replace only the EXE and keep the data folder.
+**Already running v1.0.12?** The version number is unchanged, so the updater will not offer this refresh. To get these changes, exit ClipBoardPrime from the tray and download your edition below. For Portable, replace only the EXE and keep the data folder.
 
-[Source for the refreshed Windows builds](https://github.com/MaximusPrime/ClipBoardPrime/tree/200fed8d1a206596d01fcc213c595ef2d1ba129b) · The original tag and automatic source archives still refer to the first build.
+[Source for the refreshed Windows builds](https://github.com/MaximusPrime/ClipBoardPrime/tree/1cbf54f71ecc5a3b297a6639387443c9976b1348) · The original tag and automatic source archives still refer to the first build.
 
 ### New in v1.0.12
 
@@ -69,8 +74,8 @@ For v1.0.6 or earlier, back up your data and exit from the system tray before up
 Both Windows packages are unsigned. Windows SmartScreen may display a warning.
 
 ```text
-15FDA683C52683953634C5A37F151DB84C2E44AB58EB0A889EA7D5009ABCDDA3  ClipBoardPrime.Portable.1.0.12.exe
-2CAC90B4E1A8F1AD32867D1238759FA9D9CABD39315809481815BA8C2B31F89E  ClipBoardPrime.Setup.Recommended.1.0.12.exe
+148E6B9718DA8004F1C2A450F89C1584C87A4859DF50387277D752962448CBD4  ClipBoardPrime.Portable.1.0.12.exe
+181492849252FDDA47C67C2BA92997E4B304302CE584F17D23530286714234E0  ClipBoardPrime.Setup.Recommended.1.0.12.exe
 ```
 
-[All changes since v1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...200fed8d1a206596d01fcc213c595ef2d1ba129b)
+[All changes since v1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...1cbf54f71ecc5a3b297a6639387443c9976b1348)
