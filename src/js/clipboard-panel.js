@@ -33,7 +33,6 @@ const ClipboardPanel = (() => {
   let hasMore = true;
   let isLoading = false;
   let loadVersion = 0;
-  let totalCount = 0;
   let previewElement = null;
   let previewTimer = null;
   let previewOwner = null;
@@ -352,17 +351,25 @@ const ClipboardPanel = (() => {
           historyItems = items;
         }
 
-        updateCounters(total);
+        selection.setTotal(total);
+        const narrowed = params.search.trim() || params.sourceApp || params.recentDays !== '0'
+          || params.length !== 'any' || params.sensitive !== 'any';
+        const label = narrowed ? window.i18n.t('status.results')
+          : activeFilter !== 'all' && window.i18n.t('filter.' + activeFilter);
+        window.App.updateStatusBar('clipboard', response.data.overall, total, label);
         renderHistory(append, keepScroll, savedScrollTop, previousLength);
         if (anchor) {
           const card = elements.list.querySelector(`.clip-item[data-id="${anchor.dataset.id}"]`);
           if (card) elements.list.scrollTop += card.getBoundingClientRect().top - anchorOffset;
         }
       } else {
+        window.App.updateStatusBar('clipboard');
         console.error('Pano geçmişi yüklenemedi:', response?.error);
         Utils.showToast(window.i18n ? window.i18n.t('toast.historyLoadFailed') : 'Pano geçmişi yüklenemedi', 'error');
       }
     } catch (err) {
+      if (version !== loadVersion) return;
+      window.App.updateStatusBar('clipboard');
       console.error('loadHistory hatası:', err);
       Utils.showToast(window.i18n ? window.i18n.t('toast.genericError') : 'Bir hata oluştu', 'error');
     } finally {
@@ -384,25 +391,6 @@ const ClipboardPanel = (() => {
   function handleFilterChange(filter) {
     activeFilter = filter;
     loadHistory(false);
-  }
-
-  /**
-   * Sayı sayaçlarını ve durum çubuğunu günceller
-   */
-  function updateCounters(total) {
-    if (typeof total === 'number' && Number.isFinite(total)) {
-      totalCount = Math.max(0, total);
-    }
-    selection.setTotal(totalCount);
-    // app.js'teki global durum güncellemesini tetikle
-    if (window.App && typeof window.App.updateStatusBar === 'function') {
-      window.App.updateStatusBar();
-    }
-  }
-
-  function adjustTotalCount(delta) {
-    totalCount = Math.max(0, totalCount + delta);
-    updateCounters();
   }
 
   function hasActiveListFilters() {
@@ -836,13 +824,7 @@ const ClipboardPanel = (() => {
 
           // Eğer 'pinned' filtresindeysek ve artık pinli değilse, kartı uçur
           if (activeFilter === 'pinned' && !updatedItem.is_pinned) {
-            el.style.animation = 'slideOut 0.2s ease forwards';
-            el.addEventListener('animationend', () => {
-              el.remove();
-              const idxLocal = historyItems.findIndex((h) => h.id === item.id);
-              if (idxLocal !== -1) historyItems.splice(idxLocal, 1);
-              adjustTotalCount(-1);
-            }, { once: true });
+            await loadHistory(false, true);
           } else {
             // Sadece bu kartın DOM'unu güncelle (yeniden yükleme/flicker olmadan)
             updateItemDOM(el, updatedItem);
@@ -877,13 +859,7 @@ const ClipboardPanel = (() => {
 
           // Eğer 'favorites' filtresindeysek ve artık favori değilse, kartı uçur
           if (activeFilter === 'favorites' && !updatedItem.is_favorite) {
-            el.style.animation = 'slideOut 0.2s ease forwards';
-            el.addEventListener('animationend', () => {
-              el.remove();
-              const idxLocal = historyItems.findIndex((h) => h.id === item.id);
-              if (idxLocal !== -1) historyItems.splice(idxLocal, 1);
-              adjustTotalCount(-1);
-            }, { once: true });
+            await loadHistory(false, true);
           } else {
             // Sadece bu kartın DOM'unu güncelle (yeniden yükleme/flicker olmadan)
             updateItemDOM(el, updatedItem);
@@ -925,17 +901,7 @@ const ClipboardPanel = (() => {
       try {
         const response = await window.api.deleteClipboardItem(item.id);
         if (response && response.success) {
-          // Kartı uçurma animasyonu verip sil
-          el.style.animation = 'slideOut 0.2s ease forwards';
-          el.addEventListener('animationend', () => {
-            el.remove();
-            // Local listeden kaldır
-            const idx = historyItems.findIndex(h => h.id === item.id);
-            if (idx !== -1) {
-              historyItems.splice(idx, 1);
-            }
-            adjustTotalCount(-1);
-          }, { once: true });
+          await loadHistory(false, true);
           Utils.showToast(window.i18n ? window.i18n.t('toast.itemDeleted') : 'Öğe silindi', 'info');
           // Yetim görselleri asenkron temizle
           window.api.cleanupOrphanImages().catch(err => console.error(err));

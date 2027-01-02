@@ -21,6 +21,20 @@ module.exports = async function exerciseSelection(panel, github, general) {
   const favorite = notes ? window.api.toggleFavoriteNote : window.api.toggleFavoriteClipboard;
   await pin(sample);
   await favorite(sample);
+  const statusItem = byId(notes ? 'status-notes' : 'status-clips');
+  const matches = statusItem.querySelector('.result-count');
+  const filter = key => document.querySelector(notes
+    ? '#notes-category-filters [data-category="' + key + '"]'
+    : '#clipboard-filters [data-filter="' + key + '"]').click();
+  for (const key of ['pinned', 'favorites']) {
+    filter(key);
+    for (let i = 0; i < 100 && matches.firstElementChild.textContent !== window.i18n.t('filter.' + key); i++)
+      await new Promise(resolve => setTimeout(resolve, 20));
+    check(statusItem.querySelector('span').textContent === '4' && matches.lastElementChild.textContent === '1'
+      && matches.firstElementChild.textContent === window.i18n.t('filter.' + key), key + ' count');
+  }
+  filter(notes ? '' : 'all');
+  for (let i = 0; i < 100 && rows().length !== 4; i++) await new Promise(r => setTimeout(r, 20));
   get('select-btn').click();
   get('delete-all-btn').click();
   for (let i = 0; i < 100 && !document.querySelector('.batch-options'); i++) await new Promise(r => setTimeout(r, 20));
@@ -213,16 +227,20 @@ module.exports = async function exerciseSelection(panel, github, general) {
   get('select-all-checkbox').click();
   check(get('list').querySelectorAll('.is-selected').length === 2, 'select all');
   const controller = notes ? window.NotesPanel : window.ClipboardPanel;
+  controller.setSearch('E2E');
   controller.setSearch('no-matching-record');
   for (let i = 0; i < 100 && !get('list').querySelector('.empty-state'); i++) {
     await new Promise(resolve => setTimeout(resolve, 20));
   }
   check(!rows().length && get('delete-selected-btn').disabled, 'filtered selection');
+  check(statusItem.querySelector('span').textContent === '2' && !matches.classList.contains('hidden') &&
+    matches.querySelector('b').textContent === '0', 'total and zero matches');
   controller.setSearch('');
   for (let i = 0; i < 100 && rows().length !== 2; i++) {
     await new Promise(resolve => setTimeout(resolve, 20));
   }
   check(rows().length === 2 && !get('list').querySelector('.is-selected'), 'stale selection');
+  check(matches.classList.contains('hidden'), 'duplicate count in unfiltered list');
   check(!get('delete-all-btn').disabled, 'delete all unavailable');
   get('delete-all-btn').click();
   for (let i = 0; i < 100 && !byId('confirm-dialog').classList.contains('active'); i++) {
@@ -280,6 +298,8 @@ module.exports.pages = async function exercisePages() {
   window.ClipboardPanel.setSearch('pagedtest');
   await waitFor(() => get('list').querySelectorAll('.clip-item').length === 50, 'first page');
   const list = get('list');
+  const count = () => document.querySelector('#status-clips .result-count b').textContent;
+  if (count() !== '55') throw new Error('Result count must include unloaded pages');
   await window.ClipboardPanel.loadHistory(true);
   list.scrollTop = list.scrollHeight - list.clientHeight - 120;
   const position = list.scrollTop;
@@ -314,4 +334,5 @@ module.exports.pages = async function exercisePages() {
   await waitFor(() => dialog.classList.contains('active'), 'selected dialog');
   document.getElementById('confirm-ok-btn').click();
   await waitFor(() => get('list').querySelectorAll('.clip-item').length === 1, 'filtered survivors');
+  if (count() !== '1') throw new Error('Result count after bulk delete');
 };

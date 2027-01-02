@@ -416,6 +416,7 @@
     "defaultPersonal": "Kişisel"
   },
   "status": {
+    "results": "Sonuç",
     "items": "öğe",
     "notes": "not",
     "active": "Aktif",

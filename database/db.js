@@ -239,7 +239,9 @@ function createTables() {
     );
 
     -- İndeksler
-    CREATE INDEX IF NOT EXISTS idx_clipboard_created_at ON clipboard_history(created_at DESC);
+    -- Match both sort keys so equal timestamps do not need a temporary sort.
+    CREATE INDEX IF NOT EXISTS idx_clipboard_history_order ON clipboard_history(created_at DESC, id DESC);
+    DROP INDEX IF EXISTS idx_clipboard_created_at;
     CREATE INDEX IF NOT EXISTS idx_clipboard_content_type ON clipboard_history(content_type);
     CREATE INDEX IF NOT EXISTS idx_clipboard_is_pinned ON clipboard_history(is_pinned);
     CREATE INDEX IF NOT EXISTS idx_clipboard_is_favorite ON clipboard_history(is_favorite);
@@ -574,8 +576,9 @@ function getClipboardHistory(params = {}) {
   }
 
   // Toplam sayı
-  const countStmt = db.prepare(`SELECT COUNT(*) as total FROM ${tableSQL} ${whereSQL}`);
-  const { total } = countStmt.get(...queryParams);
+  const overall = whereSQL ? ', (SELECT COUNT(*) FROM clipboard_history) AS overall' : '';
+  const countStmt = db.prepare(`SELECT COUNT(*) AS total${overall} FROM ${tableSQL} ${whereSQL}`);
+  const counts = countStmt.get(...queryParams);
 
   // Öğeler — pinned öğeler her zaman üstte
   const orderClause = params.pinned
@@ -597,7 +600,7 @@ function getClipboardHistory(params = {}) {
     }
   });
 
-  return { items, total, page, limit };
+  return { items, total: counts.total, overall: counts.overall ?? counts.total, page, limit };
 }
 
 function toFtsQuery(value) {
@@ -1034,7 +1037,7 @@ function getNoteById(id) {
  * @param {Object} params - { search, category_id }
  * @returns {Array} Notlar listesi
  */
-function getNotes(params = {}) {
+function getNotes(params = {}, withTotal = false) {
   let whereClauses = [];
   let queryParams = [];
 
@@ -1077,7 +1080,10 @@ function getNotes(params = {}) {
     ${orderClause}
   `);
 
-  return stmt.all(...queryParams);
+  const notes = stmt.all(...queryParams);
+  if (!withTotal) return notes;
+  const overall = whereSQL ? db.prepare('SELECT COUNT(*) FROM notes').pluck().get() : notes.length;
+  return { notes, overall };
 }
 
 /**

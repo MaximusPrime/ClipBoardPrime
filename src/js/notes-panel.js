@@ -525,12 +525,16 @@ const NotesPanel = (() => {
         closeNoteMenu();
         renderNotes();
         selection.sync();
-        updateCounters();
+        const label = params.search.trim() ? window.i18n.t('status.results')
+          : activeCategoryFilter && elements.categoryFilter.querySelector('.filter-btn.active')?.lastElementChild.textContent;
+        window.App.updateStatusBar('notes', response.overall, notesList.length, label);
       } else {
+        window.App.updateStatusBar('notes');
         console.error('Notlar yüklenemedi:', response?.error);
         Utils.showToast('Notlar yüklenemedi', 'error');
       }
     } catch (err) {
+      if (request === notesRequest) window.App.updateStatusBar('notes');
       console.error('loadNotes hatası:', err);
     }
   }
@@ -591,16 +595,6 @@ const NotesPanel = (() => {
   function setSearch(query) {
     searchQuery = query;
     loadNotes();
-  }
-
-  /**
-   * Not sayaçlarını günceller
-   */
-  function updateCounters() {
-    // app.js'teki global sayaç durumlarını güncelle
-    if (window.App && typeof window.App.updateStatusBar === 'function') {
-      window.App.updateStatusBar();
-    }
   }
 
   /**

@@ -416,6 +416,7 @@
     "defaultPersonal": "个人"
   },
   "status": {
+    "results": "结果",
     "items": "条",
     "notes": "条笔记",
     "active": "运行中",

@@ -417,6 +417,7 @@
 		"defaultPersonal": "Pessoal"
 	},
 	"status": {
+		"results": "Resultados",
 		"items": "itens",
 		"notes": "notas",
 		"active": "Ativo",

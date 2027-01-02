@@ -93,8 +93,6 @@ const App = (() => {
       elements.mainContent.style.opacity = '1';
     }
     
-    // Alt durum çubuğunu doldur
-    updateStatusBar();
     applyKeyboardHelpVisibility();
 
     // Modalleri dinlemek için MutationObserver kur (blurToTray koruması)
@@ -314,20 +312,21 @@ const App = (() => {
     });
   }
 
-  /**
-   * Alt durum çubuğunu (status bar) veritabanı istatistikleriyle günceller
-   */
-  async function updateStatusBar() {
-    try {
-      const response = await window.api.getStats();
-      if (response && response.success) {
-        const stats = response.data;
-        elements.statusClips.textContent = Utils.formatNumber(stats.clipboard.total);
-        elements.statusNotes.textContent = Utils.formatNumber(stats.notes.total);
-      }
-    } catch (err) {
-      console.error('İstatistikler yüklenemedi:', err);
+  // Both counts belong to the accepted list response, including off-screen pages.
+  function updateStatusBar(panel, overall, count, label) {
+    const total = panel === 'notes' ? elements.statusNotes : elements.statusClips;
+    const result = total.parentElement.querySelector('.result-count');
+    if (Number.isFinite(overall)) total.textContent = Utils.formatNumber(overall);
+    result.classList.toggle('hidden', !label);
+    if (!label) {
+      result.firstElementChild.textContent = '';
+      result.lastElementChild.textContent = '';
+      result.removeAttribute('title');
+      return;
     }
+    result.firstElementChild.textContent = label;
+    result.lastElementChild.textContent = Utils.formatNumber(count);
+    result.title = label + ' · ' + result.lastElementChild.textContent;
   }
 
   // ═══════════════════════════════════════════════════════════════

@@ -484,3 +484,23 @@ test('image cleanup waits ten seconds and respects undo', t => {
     cleanup(directory);
   }
 });
+
+test('filtered totals distinguish all records, matching records and the loaded page', () => {
+  const directory = createDatabase();
+  try {
+    for (let i = 0; i < 5; i++) {
+      db.addClipboardItem({ content: 'entry ' + i, content_type: i < 3 ? 'text' : 'url' });
+    }
+    const page = db.getClipboardHistory({ type: 'text', limit: 2 });
+    assert.deepEqual([page.overall, page.total, page.items.length], [5, 3, 2]);
+    const empty = db.getClipboardHistory({ pinned: true });
+    assert.deepEqual([empty.overall, empty.total], [5, 0]);
+    const category = db.getDefaultCategoryId();
+    db.addNote({ title: 'alpha', content: 'one', category_id: category });
+    db.addNote({ title: 'beta', content: 'two', category_id: category });
+    const subset = db.getNotes({ category_id: category, search: 'alpha' }, true);
+    assert.deepEqual([subset.overall, subset.notes.length], [2, 1]);
+  } finally {
+    cleanup(directory);
+  }
+});

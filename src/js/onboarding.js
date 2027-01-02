@@ -231,7 +231,6 @@ const Onboarding = (() => {
       await window.NotesPanel.loadCategories();
       window.NotesPanel.loadNotes();
     }
-    window.App.updateStatusBar();
   }
 
   function close() {

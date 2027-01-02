@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Refreshed the Windows downloads without changing the version. Automatic update checks now start on launch and show a dismissible in-app banner instead of a Windows notification.
 
-- Removed duplicate item counts from the Clipboard and Notes tabs. The status bar shows the active workspace total without a separate pinned count.
+- Removed duplicate item counts from the Clipboard and Notes tabs. The status bar shows the workspace total and the number of matches for a filter, search or category. List refreshes no longer request full database statistics.
 - Reordered Notes actions to New Note, Categories and Delete. The User Guide now sits between Data and About in Settings.
 - Moved theme selection and the User Guide from the title bar to the tray menu. Select Dark, Light or System directly.
 - Enlarged the New Note plus icon and reduced the User Guide label size on both shortcut bars.

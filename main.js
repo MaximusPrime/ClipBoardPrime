@@ -2353,6 +2353,7 @@ function registerIPCHandlers() {
           version: app.getVersion(),
           isDev: isDev,
           isPortable: isPortable,
+          databasePath: db.getDbPath(),
           portableData: isPortable ? activeDataDir : null,
           author: 'Maximus Prime',
         }
@@ -2738,8 +2739,8 @@ function registerIPCHandlers() {
 
   ipcMain.handle('get-notes', async (_event, params) => {
     try {
-      const notes = db.getNotes(params);
-      return { success: true, data: notes };
+      const { notes, overall } = db.getNotes(params, true);
+      return { success: true, data: notes, overall };
     } catch (err) {
       console.error('get-notes hatası:', err);
       return { success: false, error: err.message };

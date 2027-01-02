@@ -2031,6 +2031,9 @@ body.is-resizing-preview * {
    ═══════════════════════════════════════════════════════════════ */
 
 #statusbar {
+  gap: 10px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   height: var(--statusbar-height);
   min-height: var(--statusbar-height);
   display: flex;
@@ -2056,6 +2059,20 @@ body.is-resizing-preview * {
   display: flex;
   align-items: center;
   gap: 5px;
+}
+
+.status-left, .status-left .status-item, .result-count { min-width: 0; }
+.result-count { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
+.result-count::before { content: "·"; margin: 0 2px; color: var(--text-muted); }
+.result-count span { overflow: hidden; text-overflow: ellipsis; }
+.result-count b { font-weight: 600; color: var(--text-primary); }
+.status-right, #monitoring-status { min-width: 0; }
+.status-right { flex-shrink: 0; max-width: 44%; }
+#monitoring-status span:last-child { overflow: hidden; text-overflow: ellipsis; }
+#monitoring-status .status-dot { flex-shrink: 0; }
+@media (max-width: 500px) {
+  #statusbar { padding-inline: 8px; }
+  .status-right { max-width: 36%; }
 }
 
 #monitoring-status.paused { color: var(--text-secondary); }

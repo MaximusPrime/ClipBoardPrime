@@ -492,7 +492,6 @@ const SettingsPanel = (() => {
             await window.NotesPanel.loadCategories();
             window.NotesPanel.loadNotes();
           }
-          if (window.App) window.App.updateStatusBar();
         }
       });
     }
@@ -717,14 +716,12 @@ const SettingsPanel = (() => {
         applyTheme(currentSettings.theme);
         applyFontSizes(currentSettings.appFontSize);
 
-        // Veritabanı konumunu ve istatistikleri al
-        await refreshLocationPath();
-
         // Uygulama bilgilerini çek ve Hakkında sekmesini doldur
         if (window.api && window.api.getAppInfo) {
           const infoRes = await window.api.getAppInfo();
           if (infoRes && infoRes.success) {
             const appInfo = infoRes.data;
+            showLocationPath(appInfo.databasePath);
             isPortableMode = !!appInfo.isPortable;
 
             const titleEl = document.getElementById('about-app-title');
@@ -1098,17 +1095,9 @@ const SettingsPanel = (() => {
   /**
    * Veritabanı konumunu güncelleyip ekranda gösterir
    */
-  async function refreshLocationPath() {
-    try {
-      const statsResponse = await window.api.getStats();
-      if (statsResponse && statsResponse.success) {
-        const dbPath = statsResponse.data.database.path;
-        elements.locationPath.textContent = dbPath;
-        elements.locationPath.title = dbPath;
-      }
-    } catch (err) {
-      elements.locationPath.textContent = window.i18n ? window.i18n.t('settings.dbLocationReadError') : 'Konum okunamadı';
-    }
+  function showLocationPath(path) {
+    elements.locationPath.textContent = path || window.i18n.t('settings.dbLocationReadError');
+    elements.locationPath.title = path || '';
   }
 
   /**
@@ -1132,7 +1121,7 @@ const SettingsPanel = (() => {
       const response = await window.api.selectDataLocation();
       if (response && response.success) {
         Utils.showToast(window.i18n ? window.i18n.t('toast.locationMoved') : 'Veritabanı konumu başarıyla taşındı.', 'success');
-        await refreshLocationPath();
+        showLocationPath((await window.api.getAppInfo())?.data?.databasePath);
         
         if (window.ClipboardPanel) window.ClipboardPanel.loadHistory(false);
         if (window.NotesPanel) {
