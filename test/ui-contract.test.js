@@ -538,6 +538,12 @@ test('aktif pencereye yapıştırma sıralı ve doğrulanmış hedefe güvenli b
   assert.doesNotMatch(source, /mshta|WScript\.Shell|SendKeys/);
 });
 
+test('notes title bar puts creation first and deletion next to settings', () => {
+  const header = read('src/index.html').split('titlebar-panel-actions-notes')[1].split('</header>')[0];
+  assert.deepEqual([...header.matchAll(/<button [^>]*id="([^"]+)"/g)].map(m => m[1]),
+    ['new-note-btn', 'manage-categories-btn', 'notes-select-btn', 'settings-btn']);
+});
+
 test('ayarlar sekiz sekmede doğru denetimleri içerir', () => {
   const html = read('src/index.html');
   const panels = {
@@ -545,13 +551,14 @@ test('ayarlar sekiz sekmede doğru denetimleri içerir', () => {
     clipboard: ['setting-clipboard-open-filter', 'quick-action-settings-list', 'setting-history-limit', 'setting-retention-days', 'setting-hide-after-paste'],
     notes: ['setting-notes-open-filter', 'notes-quick-action-settings-list', 'settings-categories'],
     shortcuts: ['setting-shortcut', 'setting-notes-shortcut', 'setting-space-key-action'],
-    guide: ['settings-guide'],
     advanced: ['setting-sensitive', 'restart-as-admin-btn', 'setting-poll-interval'],
     data: ['change-data-location-btn', 'export-data-btn'],
+    guide: ['settings-guide'],
     about: ['check-updates', 'about-app-version'],
   };
   const sections = html.split(/<div class="settings-section(?: active)?"/).slice(1);
   assert.equal(sections.length, 8);
+  assert.deepEqual([...html.matchAll(/class="settings-tab(?: active)?" id="tab-([a-z]+)"/g)].map(m => m[1]), Object.keys(panels));
   Object.entries(panels).forEach(([key, controls], index) => {
     assert.ok(html.includes(`aria-controls="settings-${key}"`));
     assert.ok(sections[index].includes(`aria-labelledby="tab-${key}"`));

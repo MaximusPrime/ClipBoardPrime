@@ -355,6 +355,12 @@ img { max-width: 100%; display: block; }
   border-right: 1px solid var(--border-primary);
 }
 
+.titlebar-panel-actions-notes {
+  margin-right: 0;
+  padding-right: 0;
+  border-right: none;
+}
+
 /* Show contextual panel actions in titlebar for single-panel workspaces */
 #app.workspace-clipboard .titlebar-panel-actions-clipboard,
 #app.workspace-notes .titlebar-panel-actions-notes {

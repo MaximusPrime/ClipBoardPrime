@@ -42,14 +42,14 @@
           </button>
         </div>
         <div class="titlebar-panel-actions titlebar-panel-actions-notes" aria-label="Not işlemleri">
-          <button class="titlebar-btn titlebar-panel-btn danger" id="notes-select-btn" data-tooltip="Silmek için seç" data-i18n="[data-tooltip]btn.selectToDelete [aria-label]btn.selectToDelete" aria-label="Silmek için seç" aria-pressed="false" aria-controls="notes-selection-bar" type="button">
-            <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+          <button class="titlebar-btn titlebar-panel-btn primary" id="new-note-btn" data-tooltip="Yeni Not" data-i18n="[data-tooltip]btn.newNote" aria-label="Yeni not oluştur" type="button">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" stroke-width="2.5" stroke-linecap="round"/></svg>
           </button>
           <button class="titlebar-btn titlebar-panel-btn" id="manage-categories-btn" data-tooltip="Kategoriler" data-i18n="[data-tooltip]tooltip.categories" aria-label="Kategorileri yönet" type="button">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
           </button>
-          <button class="titlebar-btn titlebar-panel-btn primary" id="new-note-btn" data-tooltip="Yeni Not" data-i18n="[data-tooltip]btn.newNote" aria-label="Yeni not oluştur" type="button">
-            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <button class="titlebar-btn titlebar-panel-btn danger" id="notes-select-btn" data-tooltip="Silmek için seç" data-i18n="[data-tooltip]btn.selectToDelete [aria-label]btn.selectToDelete" aria-label="Silmek için seç" aria-pressed="false" aria-controls="notes-selection-bar" type="button">
+            <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
           </button>
         </div>
         <button class="titlebar-btn" id="settings-btn" data-tooltip="Ayarlar" data-i18n="[data-tooltip]tooltip.settings" aria-label="Ayarlar">
@@ -259,10 +259,6 @@
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>
               <span data-i18n="settings.tabShortcuts">Kısayollar</span>
             </button>
-            <button class="settings-tab" id="tab-guide" data-tab="guide" role="tab" aria-controls="settings-guide" aria-selected="false" tabindex="-1" type="button">
-              <svg class="icon-svg guide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.8 8.7a3.3 3.3 0 0 1 6.5.7c0 2.5-3.3 2.6-3.3 5"/><circle cx="12" cy="17.6" r="1.3" fill="currentColor" stroke="none"/></svg>
-              <span data-i18n="guide.title">Kullanım Rehberi</span>
-            </button>
             <button class="settings-tab" id="tab-advanced" data-tab="advanced" role="tab" aria-controls="settings-advanced" aria-selected="false" tabindex="-1" type="button">
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6ZM8 12l3 3 5-6"/></svg>
               <span data-i18n="settings.tabAdvanced">Gelişmiş</span>
@@ -270,6 +266,10 @@
             <button class="settings-tab" id="tab-data" data-tab="data" role="tab" aria-controls="settings-data" aria-selected="false" tabindex="-1" type="button">
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg>
               <span data-i18n="settings.tabData">Veri</span>
+            </button>
+            <button class="settings-tab" id="tab-guide" data-tab="guide" role="tab" aria-controls="settings-guide" aria-selected="false" tabindex="-1" type="button">
+              <svg class="icon-svg guide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.8 8.7a3.3 3.3 0 0 1 6.5.7c0 2.5-3.3 2.6-3.3 5"/><circle cx="12" cy="17.6" r="1.3" fill="currentColor" stroke="none"/></svg>
+              <span data-i18n="guide.title">Kullanım Rehberi</span>
             </button>
             <button class="settings-tab" id="tab-about" data-tab="about" role="tab" aria-controls="settings-about" aria-selected="false" tabindex="-1" type="button">
               <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 11v5M12 7.5v.1"/></svg>
@@ -785,7 +785,6 @@
               </div>
             </div>
           </div>
-          <div class="settings-section" id="settings-guide" role="tabpanel" aria-labelledby="tab-guide"></div>
           <div class="settings-section" id="settings-advanced" role="tabpanel" aria-labelledby="tab-advanced">
             <div class="setting-group">
               <h4 class="setting-group-title" data-i18n="settings.groupSecurity">Güvenlik ve yetki</h4>
@@ -890,6 +889,7 @@
               </div>
             </div>
           </div>
+          <div class="settings-section" id="settings-guide" role="tabpanel" aria-labelledby="tab-guide"></div>
           <div class="settings-section" id="settings-about" role="tabpanel" aria-labelledby="tab-about">
             <div class="about-container">
               <div class="about-logo">
