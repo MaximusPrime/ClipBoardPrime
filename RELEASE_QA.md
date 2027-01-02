@@ -3,7 +3,7 @@
 Windows x64 · 2027-01-02
 
 - 96 tests passed. Syntax checks passed for 25 JavaScript files.
-- Isolated Electron tests covered tray theme selection, persistence, Settings synchronization and opening the User Guide from a hidden window. The guide also passed compact and wide checks in four languages.
+- Isolated Electron tests covered tray theme selection, persistence, Settings synchronization and opening the User Guide from a hidden window. The refreshed build also passed checks for opening and dismissing the in-app update banner and disabling notifications. The guide also passed compact and wide checks in four languages.
 - Both v1.0.11 to v1.0.12 update handoffs passed with test executables. No live installation was upgraded.
 - Both unsigned EXE archives passed 7-Zip integrity checks. The changed interface files in app.asar matched their sources. [SHA-256](RELEASE_NOTES_v1.0.12.md#sha-256)
 - Astro checks and both production site builds passed.

@@ -1281,9 +1281,18 @@ async function runE2EScenarios() {
     if (!(await window.api.getUpdateStatus()).daily || !get('update-status').textContent.includes('1.0.99')) {
       throw new Error('Daily opt-in did not refresh the update UI');
     }
+    const notice = get('update-notice');
+    if (!notice.offsetHeight || !notice.textContent.includes('1.0.99')) throw new Error('Missing in-app update notice');
+    get('view-update').click();
+    for (let i = 0; i < 50 && !get('tab-about').classList.contains('active'); i++) await new Promise(r => setTimeout(r, 20));
+    if (!get('settings-modal').classList.contains('active') || !get('tab-about').classList.contains('active')) throw new Error('Notice did not open updates');
+    window.SettingsPanel.closeSettingsModal();
+    get('dismiss-update').click();
+    if (notice.offsetHeight) throw new Error('Notice dismissal failed');
     await toggleDaily();
     get('check-updates').click();
     for (let i = 0; i < 50 && get('check-updates').disabled; i++) await new Promise(r => setTimeout(r, 20));
+    if (notice.offsetHeight) throw new Error('Unexpected opt-out notice');
     if (get('install-update').classList.contains('hidden') || !get('update-status').textContent.includes('1.0.99') || !get('update-link').dataset.url.endsWith('/v1.0.99')) {
       throw new Error('Update UI failed');
     }
@@ -2268,12 +2277,7 @@ async function relaunchAsAdministrator(hidden = false) {
 
 function registerIPCHandlers() {
   const updates = createUpdates(path.join(app.getPath('userData'), 'updates.json'),
-    app.getVersion(), (tag) => {
-      const message = getTranslation('updates.available').replace('{{version}}', tag);
-      if (isE2E || !tray || tray.isDestroyed()) return false;
-      tray.displayBalloon({ title: 'ClipBoardPrime', content: message });
-      return true;
-    }, isE2E ? async () => 'v1.0.99' : undefined);
+    app.getVersion(), isE2E ? async () => 'v1.0.99' : undefined);
   const sendUpdateStatus = () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-status', updates.status());
   };
@@ -2334,9 +2338,10 @@ function registerIPCHandlers() {
   ipcMain.handle('check-updates', () => updates.check('manual'));
   ipcMain.handle('set-daily-updates', (_event, enabled) => updates.setDaily(enabled));
   if (!isE2E) {
-    const first = setTimeout(() => checkDaily('startup'), 15000);
+    // Run after synchronous window and tray setup, without delaying the first check.
+    const first = setImmediate(() => checkDaily('startup'));
     const timer = setInterval(checkDaily, 30 * 60 * 1000);
-    app.once('before-quit', () => { clearTimeout(first); clearInterval(timer); });
+    app.once('before-quit', () => { clearImmediate(first); clearInterval(timer); });
   }
 
   ipcMain.handle('get-app-info', async () => {

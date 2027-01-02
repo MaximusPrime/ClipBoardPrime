@@ -4476,6 +4476,27 @@ body, input, textarea, select, button {
   height: 10px;
 }
 
+#update-notice {
+  display: flex;
+  flex: none;
+  background: var(--accent-subtle);
+  border-bottom: 1px solid var(--border-primary);
+  color: var(--text-primary);
+}
+#update-notice button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 10px;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  color: inherit;
+}
+#update-notice #view-update { flex: 1; padding-left: 40px; }
+#update-notice button:hover { background: var(--accent-subtle-hover); }
+
 .update-card {
   width: 100%;
   padding: 16px;

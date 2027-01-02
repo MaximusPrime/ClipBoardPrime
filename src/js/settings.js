@@ -102,20 +102,37 @@ const SettingsPanel = (() => {
     const cancel = document.getElementById('cancel-update');
     const downloadStatus = document.getElementById('download-status');
     const progress = dialog.querySelector('progress');
+    const notice = document.getElementById('update-notice');
+    const view = document.getElementById('view-update');
+    let dismissed;
     let available;
+    view.addEventListener('click', async () => {
+      await openSettingsModal();
+      document.getElementById('tab-about').click();
+      const action = available ? install : check;
+      action.focus();
+      action.scrollIntoView({ block: 'center' });
+    });
+    document.getElementById('dismiss-update').addEventListener('click', () => {
+      dismissed = available;
+      notice.classList.add('hidden');
+    });
     function render(result) {
       available = result.available;
       install.classList.toggle('hidden', !available);
       check.classList.toggle('btn-primary', !available);
       check.classList.toggle('btn-default', Boolean(available));
       const t = window.i18n.t;
+      const showNotice = result.daily && available && available !== dismissed;
+      notice.classList.toggle('hidden', !showNotice);
+      view.firstElementChild.textContent = showNotice ? t('updates.available', { version: available }) : '';
       daily.checked = result.daily;
       check.disabled = result.checking;
       status.textContent = result.checking ? t('updates.checking') : result.failed ? t('updates.error') : result.available
         ? t('updates.available', { version: result.available })
         : t(result.checked ? 'updates.current' : 'updates.ready');
       time.textContent = result.checked ? t('updates.last', {
-        time: new Date(result.checked).toLocaleString(window.i18n.getLanguage()),
+        time: new Date(result.checked).toLocaleString(window.i18n.getLanguage(), { dateStyle: 'medium', timeStyle: 'short' }),
       }) : '';
       link.classList.toggle('hidden', !result.available);
       link.dataset.url = result.available
@@ -184,6 +201,7 @@ const SettingsPanel = (() => {
       finally { daily.disabled = false; check.disabled = false; }
     });
     void refresh();
+    return refresh;
   }
 
   function setupNavigation() {
@@ -338,7 +356,7 @@ const SettingsPanel = (() => {
   }
 
   function setupEventListeners() {
-    setupUpdates();
+    const refreshUpdates = setupUpdates();
     // Kapatma butonları
     elements.closeBtn.addEventListener('click', () => closeSettingsModal());
     elements.footerCloseBtn.addEventListener('click', () => closeSettingsModal());
@@ -465,6 +483,7 @@ const SettingsPanel = (() => {
         }
         if (window.i18n) {
           await window.i18n.setLanguage(lang);
+          void refreshUpdates();
           showSavedStatus();
           updateFontSizeLabels();
           // Refresh dynamic JS-rendered parts

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Refreshed the Windows downloads without changing the version. Automatic update checks now start on launch and show a dismissible in-app banner instead of a Windows notification.
+
 - Moved theme selection and the User Guide from the title bar to the tray menu. Select Dark, Light or System directly.
 - Enlarged the New Note plus icon and reduced the User Guide label size on both shortcut bars.
 
