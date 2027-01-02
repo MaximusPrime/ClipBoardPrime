@@ -1,5 +1,6 @@
 ### Refreshed Windows downloads · v1.0.12
 
+- **Keep the window on screen** automatically. Drag freely across monitors, and when you release, any part past the screen edge or behind the taskbar settles back inside the work area. Resizing respects screen edges, and display or scale changes refit the window while keeping Compact and Wide positions separate.
 - **Restore date order** after dragging notes. All Notes, Pinned, Favorites and each category remember separate orders. Resetting one puts the most recently edited note first and leaves other views alone. Editing a pinned note keeps it pinned.
 - **Filter the clipboard** by date, length and sensitivity on one row. The source app filter has been removed.
 - **Back up and restore** distinct images with the same size label and identical copies of notes. If an image is missing, backup or restore stops with an error so you can check the data. A failed export preserves the previous backup.
@@ -11,7 +12,7 @@ The Clipboard and Notes tabs now show just their icons and names. The status bar
 
 **Already running v1.0.12?** The version number is unchanged, so the updater will not offer this refresh. To get these changes, exit ClipBoardPrime from the tray and download your edition below. For Portable, replace only the EXE and keep the data folder.
 
-[Source for the refreshed Windows builds](https://github.com/MaximusPrime/ClipBoardPrime/tree/1cbf54f71ecc5a3b297a6639387443c9976b1348) · The original tag and automatic source archives still refer to the first build.
+[Source for the refreshed Windows builds](https://github.com/MaximusPrime/ClipBoardPrime/tree/0832a541f150cfa6c6cd352f735ad5c60649b9a9) · The original tag and automatic source archives still refer to the first build.
 
 ### New in v1.0.12
 
@@ -74,8 +75,8 @@ For v1.0.6 or earlier, back up your data and exit from the system tray before up
 Both Windows packages are unsigned. Windows SmartScreen may display a warning.
 
 ```text
-148E6B9718DA8004F1C2A450F89C1584C87A4859DF50387277D752962448CBD4  ClipBoardPrime.Portable.1.0.12.exe
-181492849252FDDA47C67C2BA92997E4B304302CE584F17D23530286714234E0  ClipBoardPrime.Setup.Recommended.1.0.12.exe
+89C496A26A97D4F65BEEF6CF449FB8614C0D39E0A3F0B4A377F5F641B0FBAECD  ClipBoardPrime.Portable.1.0.12.exe
+22E72FABB6D50278414698552F01EEB0EBF36AA1501D22B83016AFB3CBACE535  ClipBoardPrime.Setup.Recommended.1.0.12.exe
 ```
 
-[All changes since v1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...1cbf54f71ecc5a3b297a6639387443c9976b1348)
+[All changes since v1.0.9](https://github.com/MaximusPrime/ClipBoardPrime/compare/v1.0.9...0832a541f150cfa6c6cd352f735ad5c60649b9a9)
